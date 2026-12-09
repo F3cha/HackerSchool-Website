@@ -7,5 +7,5 @@ import jakarta.validation.constraints.Size;
 public record CreateClientRequest(
 		@NotBlank @Size(max = 255) String name,
 		@NotBlank @Email @Size(max = 255) String email,
-		@Size(max = 255) String organization) {
+		@Size(max = 20) String phoneNumber) {
 }
