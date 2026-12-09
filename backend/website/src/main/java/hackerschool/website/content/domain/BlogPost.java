@@ -1,78 +1,86 @@
 package hackerschool.website.content.domain;
 
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jdk.jfr.BooleanFlag;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 import java.time.LocalDateTime;
 
+/**
+ * News about a project, or about the org when {@code project} is null.
+ * Hidden from the public until an admin approves it.
+ */
 @Entity
 @Table(name = "blog_posts")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class BlogPost{
+public class BlogPost {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Setter
-    @NotBlank
     @Column(nullable = false)
     private String title;
 
-    @Setter
-    @NotBlank
     @Column(nullable = false, columnDefinition = "TEXT")
     private String content;
 
-    @Setter
-    @NotBlank
-    @Column(updatable = false)
-    private Long createdByAdminId; // Admin lives in the user module, so only the id is stored
+    // Users live in the user module, so only the id is stored
+    @Column(nullable = false, updatable = false)
+    private Long authorId;
 
-    @Column(updatable = false, nullable = false)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "project_id")
+    private Project project;
+
+    // Storage key of the cover image, not a URL
+    private String imagePath;
+
+    @Column(nullable = false)
+    private boolean approved = false;
+
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    @Setter
-    @BooleanFlag
-    @Column(nullable = false, columnDefinition = "BOOLEAN DEFAULT FALSE")
-    private boolean approved = false;
-
-    @Setter
-    private String imageUrl; // Optional field for the image URL or path, depending on how images are handled in the application.
-
-    //TODO : Add a field for the image URL or path if needed, depending on how images are handled in the application. (still to decide for the image handling)
-
-    public BlogPost(String title, String content, Long createdByAdminId) {
+    public BlogPost(String title, String content, Long authorId, Project project) {
         this.title = title;
         this.content = content;
-        this.createdByAdminId = createdByAdminId;
-        this.imageUrl = null; // Initialize imageUrl to null by default
+        this.authorId = authorId;
+        this.project = project;
     }
 
-    @PrePersist
-    public void onCreat() {
-        this.createdAt = LocalDateTime.now();
-        this.updatedAt = createdAt;
-
+    public void update(String title, String content, Project project) {
+        this.title = title;
+        this.content = content;
+        this.project = project;
     }
 
-    @PreUpdate
-    public void onUpdate() {
-        this.updatedAt = LocalDateTime.now();
+    public void updateImagePath(String imagePath) {
+        this.imagePath = imagePath;
     }
 
     public void approve() {
         this.approved = true;
     }
 
+    // A non-admin edit has to be reviewed again
+    public void markPending() {
+        this.approved = false;
+    }
 
+    @PrePersist
+    void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.updatedAt = createdAt;
+    }
+
+    @PreUpdate
+    void onUpdate() {
+        this.updatedAt = LocalDateTime.now();
+    }
 }
-
