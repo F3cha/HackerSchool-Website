@@ -13,10 +13,16 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
 	boolean existsByEmail(String email);
 
+	Optional<User> findByEmail(String email);
+
 	List<User> findAllByOrderByNameAsc();
 
+	// Exact type only: Member does not include ExternalMember or Admin here
 	@Query("select u from User u where type(u) = :type order by u.name")
 	List<User> findAllByType(@Param("type") Class<? extends User> type);
+
+	@Query("select count(m) > 0 from Member m where m.istId = :istId")
+	boolean existsMemberByIstId(@Param("istId") String istId);
 
 	@Query("select m from Member m where m.istId = :istId")
 	Optional<Member> findMemberByIstId(@Param("istId") String istId);
