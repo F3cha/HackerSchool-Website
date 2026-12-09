@@ -1,71 +1,155 @@
 package hackerschool.website.content.service;
 
-
 import hackerschool.website.content.domain.BlogPost;
+import hackerschool.website.content.domain.Project;
 import hackerschool.website.content.dto.BlogPostRequest;
 import hackerschool.website.content.dto.BlogPostResponse;
+import hackerschool.website.content.dto.PersonSummary;
 import hackerschool.website.content.repository.BlogPostRepository;
-import hackerschool.website.content.repository.ProjectRepository;
+import hackerschool.website.shared.dto.PageResponse;
+import hackerschool.website.shared.exception.ForbiddenException;
+import hackerschool.website.shared.exception.NotFoundException;
+import hackerschool.website.shared.security.Actor;
+import hackerschool.website.shared.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
+import java.util.Map;
 
+/**
+ * Any member can write a post; only its author or an admin can change or delete it.
+ * Posts by non-admins (and their later edits) wait for admin approval before they are public.
+ */
 @Service
 @RequiredArgsConstructor
 public class BlogPostService {
+    private static final String IMAGE_FOLDER = "blog";
+    private static final int MAX_PAGE_SIZE = 50;
     private final BlogPostRepository blogPostRepository;
-    private final ProjectRepository projectRepository;
-
+    private final ProjectService projectService;
+    private final StorageService storageService;
+    private final PeopleLookup peopleLookup;
 
     @Transactional
-    public BlogPostResponse createBlogPost(BlogPostRequest request, long adminId) {
-        //TODO implement validateAdminID
-        BlogPost blogPost = blogPostRepository.save(new BlogPost(request.title(), request.content(), adminId));
-        return BlogPostResponse.from(blogPost);
+    public BlogPostResponse createBlogPost(BlogPostRequest request, Actor actor) {
+        BlogPost blogPost = new BlogPost(request.title(), request.content(), actor.userId(), findProject(request.projectId()));
+        if (actor.isAdmin()) {
+            blogPost.approve();
+        }
+        return toResponse(blogPostRepository.save(blogPost));
     }
 
-    @Transactional
-    public BlogPostResponse updateBlogPost(long id, BlogPostRequest request) {
-        BlogPost blogPost = blogPostRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Blog post not found"));
-        blogPost.setTitle(request.title());
-        blogPost.setContent(request.content());
-        return BlogPostResponse.from(blogPost);
+    // Public sees approved posts; the author and admins also see pending ones
+    @Transactional(readOnly = true)
+    public BlogPostResponse getBlogPost(Long id, Actor actor) {
+        BlogPost blogPost = findBlogPost(id);
+        if (!blogPost.isApproved() && !(actor != null && (actor.isAdmin() || actor.is(blogPost.getAuthorId())))) {
+            throw new NotFoundException("Blog post", id);
+        }
+        return toResponse(blogPost);
     }
 
-    @Transactional
-    public void deleteBlogPost(long id) {
-        BlogPost blogPost = blogPostRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Blog post not found"));
-        blogPostRepository.delete(blogPost);
-    }
-
-    @Transactional
-    public List<BlogPostResponse> listAllBlogPosts() {
-        return blogPostRepository.findAll().stream()
-                .map(BlogPostResponse::from)
-                .toList();
+    // Public page, newest first. With projectId: only that project's posts.
+    @Transactional(readOnly = true)
+    public PageResponse<BlogPostResponse> listApprovedBlogPosts(Long projectId, int page, int size) {
+        PageRequest pageRequest = PageRequest.of(page, Math.min(size, MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "createdAt"));
+        Page<BlogPost> posts = projectId == null
+                ? blogPostRepository.findAllByApprovedTrue(pageRequest)
+                : blogPostRepository.findAllByApprovedTrueAndProjectId(projectId, pageRequest);
+        return PageResponse.from(posts, this::toResponses);
     }
 
     @Transactional(readOnly = true)
-    public Page<BlogPostResponse> getPagedBlogPosts(Integer page, Integer size, String orderBy, String orderDirection ){
-        Sort.Direction direction = "DESC".equalsIgnoreCase(orderDirection) ? Sort.Direction.DESC : Sort.Direction.ASC;
-        validateOrderBy(orderBy);
-        PageRequest pageRequest = PageRequest.of(page, size, Sort.Direction.valueOf(orderDirection), orderBy);
-        Page<BlogPost> foundBlogPosts = blogPostRepository.findAll(pageRequest);
-        return foundBlogPosts.map(BlogPostResponse::from);
+    public List<BlogPostResponse> listMyBlogPosts(Actor actor) {
+        return toResponses(blogPostRepository.findAllByAuthorIdOrderByCreatedAtDesc(actor.userId()));
     }
 
-    public void validateOrderBy(String orderBy) {
-        if (!"createdAt".equalsIgnoreCase(orderBy)) {
-            throw new IllegalArgumentException("Invalid orderBy parameter. Only 'createdAt' is allowed.");
+    // Admin review queue, oldest first
+    @Transactional(readOnly = true)
+    public List<BlogPostResponse> listPendingBlogPosts() {
+        return toResponses(blogPostRepository.findAllByApprovedFalseOrderByCreatedAtAsc());
+    }
+
+    @Transactional
+    public BlogPostResponse updateBlogPost(Long id, BlogPostRequest request, Actor actor) {
+        BlogPost blogPost = findEditableBlogPost(id, actor);
+        blogPost.update(request.title(), request.content(), findProject(request.projectId()));
+        markEdited(blogPost, actor);
+        return toResponse(blogPost);
+    }
+
+    @Transactional
+    public BlogPostResponse approveBlogPost(Long id) {
+        BlogPost blogPost = findBlogPost(id);
+        blogPost.approve();
+        return toResponse(blogPost);
+    }
+
+    // Stores the new image first and only deletes the old one once the swap is done
+    @Transactional
+    public BlogPostResponse updateImage(Long id, MultipartFile image, Actor actor) {
+        BlogPost blogPost = findEditableBlogPost(id, actor);
+        String oldImage = blogPost.getImagePath();
+        blogPost.updateImagePath(storageService.store(image, IMAGE_FOLDER));
+        storageService.delete(oldImage);
+        markEdited(blogPost, actor);
+        return toResponse(blogPost);
+    }
+
+    @Transactional
+    public BlogPostResponse removeImage(Long id, Actor actor) {
+        BlogPost blogPost = findEditableBlogPost(id, actor);
+        storageService.delete(blogPost.getImagePath());
+        blogPost.updateImagePath(null);
+        return toResponse(blogPost);
+    }
+
+    @Transactional
+    public void deleteBlogPost(Long id, Actor actor) {
+        BlogPost blogPost = findEditableBlogPost(id, actor);
+        storageService.delete(blogPost.getImagePath());
+        blogPostRepository.delete(blogPost);
+    }
+
+    private BlogPost findBlogPost(Long id) {
+        return blogPostRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Blog post", id));
+    }
+
+    // Admins can change or delete anyone's post
+    private BlogPost findEditableBlogPost(Long id, Actor actor) {
+        BlogPost blogPost = findBlogPost(id);
+        if (!actor.isAdmin() && !actor.is(blogPost.getAuthorId())) {
+            throw new ForbiddenException("Only the author or an admin can change this post");
+        }
+        return blogPost;
+    }
+
+    private Project findProject(Long projectId) {
+        return projectId == null ? null : projectService.findProject(projectId);
+    }
+
+    private void markEdited(BlogPost blogPost, Actor actor) {
+        if (!actor.isAdmin()) {
+            blogPost.markPending();
         }
     }
 
+    private BlogPostResponse toResponse(BlogPost blogPost) {
+        return toResponses(List.of(blogPost)).getFirst();
+    }
 
-
-
+    // One user lookup for the whole list
+    private List<BlogPostResponse> toResponses(List<BlogPost> blogPosts) {
+        Map<Long, PersonSummary> authors = peopleLookup.byIds(blogPosts.stream().map(BlogPost::getAuthorId).toList());
+        return blogPosts.stream()
+                .map(b -> BlogPostResponse.from(b, authors.get(b.getAuthorId()), storageService.urlFor(b.getImagePath())))
+                .toList();
+    }
 }
