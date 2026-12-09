@@ -1,13 +1,14 @@
 package hackerschool.website.user.domain;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.Instant;
 
+/**
+ * Base of every account. The concrete subclass is stored in {@code users.role},
+ * so the role is decided by the type and never set by hand.
+ */
 @Entity
 @Table(name = "users")
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
@@ -16,48 +17,38 @@ import java.time.Instant;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public abstract class User {
 
-	@Id
-	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-	@Setter
-	@Column(nullable = false)
-	private String name;
+    @Column(nullable = false)
+    private String name;
 
-	@Setter
-	@Column(nullable = false, unique = true)
-	private String email;
+    @Column(nullable = false, unique = true)
+    private String email;
 
-	@Column(nullable = false)
-	private String password; // Hashed password for local login
+    @Column(length = 20)
+    private String phoneNumber;
 
-	@Column(unique = true, length = 32, nullable = true)
-	private String istId;
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
-	/** Storage key of the profile photo. */
-	@Setter
-	private String photoPath;
+    protected User(String name, String email, String phoneNumber) {
+        this.name = name;
+        this.email = email;
+        this.phoneNumber = phoneNumber;
+    }
 
-	@Column(nullable = false, updatable = false)
-	private Instant createdAt;
+    public abstract Role getRole();
 
-	protected User(String name, String email, String istId) {
-		this.name = name;
-		this.email = email;
-		this.istId = istId;
-	}
+    public void updateContactInfo(String name, String email, String phoneNumber) {
+        this.name = name;
+        this.email = email;
+        this.phoneNumber = phoneNumber;
+    }
 
-	protected User(String name, String email) {
-		this.name = name;
-		this.email = email;
-		this.istId = null;
-	}
-
-	@PrePersist
-	void onCreate() {
-		createdAt = Instant.now();
-	}
-
-	public abstract Role getRole();
-
+    @PrePersist
+    void onCreate() {
+        this.createdAt = Instant.now();
+    }
 }

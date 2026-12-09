@@ -5,25 +5,22 @@ import jakarta.persistence.Entity;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
+/**
+ * External user: someone outside the org who enrolls in workshops or buys things.
+ */
 @Entity
-@DiscriminatorValue("CLIENT")
+@DiscriminatorValue(Role.Constants.CLIENT)
 @Getter
-@Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Client extends User {
 
-	private String phoneNumber;
+    public Client(String name, String email, String phoneNumber) {
+        super(name, email, phoneNumber);
+    }
 
-	public Client(String name, String email, String phoneNumber) {
-		super(name, email);
-		this.phoneNumber = phoneNumber;
-	}
-
-	@Override
-	public Role getRole() {
-		return Role.CLIENT;
-	}
-
+    @Override
+    public Role getRole() {
+        return Role.CLIENT;
+    }
 }
