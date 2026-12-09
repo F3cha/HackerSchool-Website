@@ -1,0 +1,23 @@
+# Local development database. Start: docker compose up -d   Stop: docker compose down   (add -v to wipe the data)
+# Credentials come from .env (same folder), so they match what the app uses.
+services:
+  postgres:
+    image: postgres:18.1
+    container_name: hackerschool-postgres
+    environment:
+      POSTGRES_DB: hackerschool
+      POSTGRES_USER: ${DB_USERNAME:-hackerschool}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports:
+      # Only reachable from this machine; 5433 so it doesn't clash with a locally installed Postgres
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - hackerschool-db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d hackerschool"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  hackerschool-db:
