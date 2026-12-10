@@ -6,13 +6,15 @@ import hackerschool.website.activity.domain.Participation;
 import hackerschool.website.activity.domain.ParticipationStatus;
 import hackerschool.website.activity.dto.ActivityRequest;
 import hackerschool.website.activity.dto.ActivityResponse;
-import hackerschool.website.activity.dto.ParticipationRequest;
 import hackerschool.website.activity.dto.ParticipationResponse;
 import hackerschool.website.activity.repository.ActivityRepository;
 import hackerschool.website.activity.repository.ParticipationRepository;
 import hackerschool.website.shared.exception.BadRequestException;
 import hackerschool.website.shared.exception.ConflictException;
 import hackerschool.website.shared.exception.NotFoundException;
+import hackerschool.website.shared.security.Actor;
+import hackerschool.website.user.domain.Role;
+import hackerschool.website.shared.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -31,13 +33,14 @@ public class ActivityService {
     private static final Duration PAYMENT_WINDOW = Duration.ofMinutes(30); // time to pay before the seat is released
     private final ActivityRepository activityRepository;
     private final ParticipationRepository participationRepository;
+    private final StorageService storageService;
 
     @Transactional
-    public ActivityResponse createActivity(ActivityRequest request, Long adminId) {
+    public ActivityResponse createActivity(ActivityRequest request, Actor admin) {
         validateDates(request);
-        Activity activity = activityRepository.save(new Activity(request.name(), request.description(), request.location(), request.startingTime(), request.endingTime(), request.applicationDeadline(), request.capacity(), request.priceCents(), adminId)
+        Activity activity = activityRepository.save(new Activity(request.name(), request.description(), request.location(), request.startingTime(), request.endingTime(), request.applicationDeadline(), request.capacity(), request.priceCents(), admin.userId())
         );
-        return ActivityResponse.from(activity, activity.getCapacity().longValue());
+        return ActivityResponse.from(activity, activity.getCapacity().longValue(), storageService.urlFor(activity.getPhotoPath()));
     }
 
     @Transactional
@@ -77,9 +80,27 @@ public class ActivityService {
         return toResponse(activity);
     }
 
+    // Drafts are only visible to admins; everyone else gets 404 for them
+    // Permanent: removes the activity, its registrations and its photo. Only cancelled activities,
+    // so a live one can't disappear by accident (cancel first, which also tells everyone their seat is gone).
+    @Transactional
+    public void deleteActivity(Long id) {
+        Activity activity = findActivity(id);
+        if (activity.getStatus() != ActivityStatus.CANCELLED) {
+            throw new ConflictException("Only cancelled activities can be deleted");
+        }
+        participationRepository.deleteAllByActivityId(id);
+        activityRepository.delete(activity);
+        storageService.delete(activity.getPhotoPath());
+    }
+
     @Transactional(readOnly = true)
-    public ActivityResponse getActivity(Long id) {
-        return toResponse(findActivity(id));
+    public ActivityResponse getActivity(Long id, Actor actor) {
+        Activity activity = findActivity(id);
+        if (activity.getStatus() == ActivityStatus.DRAFT && (actor == null || !actor.isAdmin())) {
+            throw new NotFoundException("Activity", id);
+        }
+        return toResponse(activity);
     }
 
     // Public page: published activities only, soonest first
@@ -106,22 +127,56 @@ public class ActivityService {
         participationRepository.cancelUnpaidCreatedBefore(LocalDateTime.now().minus(PAYMENT_WINDOW));
     }
 
+    // Any logged-in user (client, member or admin) enrolls themselves; the id comes from the token, never the request
     @Transactional
-    public ParticipationResponse register(Long activityId, ParticipationRequest request) {
+    public ParticipationResponse register(Long activityId, Actor actor) {
         releaseUnpaidSeats();
         Activity activity = activityRepository.findByIdForUpdate(activityId)
                 .orElseThrow(() -> new NotFoundException("Activity", activityId));
         if (!activity.isRegistrationOpen()) {
             throw new BadRequestException("Registration is not open for this activity");
         }
-        if (participationRepository.existsByActivityIdAndClientIdAndStatusNot(activityId, request.clientId(), ParticipationStatus.CANCELLED)) {
-            throw new ConflictException("Client is already registered for this activity");
+        if (participationRepository.existsByActivityIdAndUserIdAndStatusNot(activityId, actor.userId(), ParticipationStatus.CANCELLED)) {
+            throw new ConflictException("You are already registered for this activity");
         }
         if (countFreeSeats(activity) <= 0) {
             throw new ConflictException("Activity is full");
         }
-        Participation participation = participationRepository.save(new Participation(activity, request.clientId()));
+        // Members (any kind, admins included) always get in for free; only clients pay
+        boolean paysFee = actor.role() == Role.CLIENT;
+        Participation participation = participationRepository.save(new Participation(activity, actor.userId(), paysFee));
         return ParticipationResponse.from(participation);
+    }
+
+    // The logged-in user drops out, freeing the seat. Only before the activity starts.
+    @Transactional
+    public ParticipationResponse cancelMyParticipation(Long activityId, Actor actor) {
+        Activity activity = findActivity(activityId);
+        Participation participation = participationRepository
+                .findFirstByActivityIdAndUserIdAndStatusNot(activityId, actor.userId(), ParticipationStatus.CANCELLED)
+                .orElseThrow(() -> new NotFoundException("Participation in activity", activityId));
+        if (!LocalDateTime.now().isBefore(activity.getStartingTime())) {
+            throw new BadRequestException("The activity has already started");
+        }
+        // TODO: refund once payments exist, like cancelActivity
+        participation.cancelParticipation();
+        return ParticipationResponse.from(participation);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ParticipationResponse> listMyParticipations(Actor actor) {
+        return participationRepository.findAllByUserIdOrderByCreatedAtDesc(actor.userId()).stream()
+                .map(ParticipationResponse::from)
+                .toList();
+    }
+
+    // Admin view: everyone who registered for an activity, cancelled ones included
+    @Transactional(readOnly = true)
+    public List<ParticipationResponse> listParticipations(Long activityId) {
+        findActivity(activityId);
+        return participationRepository.findAllByActivityId(activityId).stream()
+                .map(ParticipationResponse::from)
+                .toList();
     }
 
     // Marks a pending participation as paid. Rejected if the payment window has already passed.
@@ -148,7 +203,7 @@ public class ActivityService {
     }
 
     private ActivityResponse toResponse(Activity activity) {
-        return ActivityResponse.from(activity, countFreeSeats(activity));
+        return ActivityResponse.from(activity, countFreeSeats(activity), storageService.urlFor(activity.getPhotoPath()));
     }
 
     private void validateDates(ActivityRequest request) {

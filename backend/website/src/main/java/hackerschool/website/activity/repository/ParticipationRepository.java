@@ -9,13 +9,22 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 public interface ParticipationRepository extends JpaRepository<Participation, Long> {
     List<Participation> findAllByActivityId(Long activityId);
-    List<Participation> findAllByClientId(Long clientId);
+    List<Participation> findAllByUserIdOrderByCreatedAtDesc(Long userId);
 
-    // True if the client has a participation in this activity whose status is not the given one (pass CANCELLED)
-    boolean existsByActivityIdAndClientIdAndStatusNot(Long activityId, Long clientId, ParticipationStatus status);
+    // True if the user has a participation in this activity whose status is not the given one (pass CANCELLED)
+    boolean existsByActivityIdAndUserIdAndStatusNot(Long activityId, Long userId, ParticipationStatus status);
+
+    // The user's live participation in this activity, if any (pass CANCELLED)
+    Optional<Participation> findFirstByActivityIdAndUserIdAndStatusNot(Long activityId, Long userId, ParticipationStatus status);
+
+    // Removes every participation of an activity, so the activity itself can be deleted
+    @Modifying
+    @Query("delete from Participation p where p.activity.id = :activityId")
+    int deleteAllByActivityId(@Param("activityId") Long activityId);
 
     // Cancels every unpaid participation created before the cutoff, freeing its seat. Returns how many were cancelled.
     @Modifying

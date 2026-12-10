@@ -10,6 +10,9 @@ public final class Access {
 	// Any kind of member: MEMBER, EXTERNALMEMBER or ADMIN
 	public static final String MEMBER = "hasAnyRole('MEMBER', 'EXTERNALMEMBER')";
 
+	// Any logged-in user: CLIENT, or any member (members imply CLIENT through the role hierarchy)
+	public static final String ANY_USER = "hasRole('CLIENT')";
+
 	private Access() {
 	}
 }
