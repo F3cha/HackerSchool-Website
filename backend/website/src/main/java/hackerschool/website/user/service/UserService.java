@@ -75,6 +75,13 @@ public class UserService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<PublicMemberResponse> listPublicMembers() {
+        return userRepository.findAllMembers().stream()
+                .map(m -> PublicMemberResponse.from(m, storageService.urlFor(m.getPhotoPath())))
+                .toList();
+    }
+
     // For other modules that only store user ids; unknown ids are left out
     @Transactional(readOnly = true)
     public Map<Long, UserResponse> getUsersByIds(Collection<Long> ids) {
@@ -97,6 +104,7 @@ public class UserService {
     public UserResponse updateMemberProfile(Long id, UpdateMemberProfileRequest request) {
         Member member = findMember(id);
         member.updateBio(request.bio());
+        member.updateJobTitle(request.jobTitle());
         return toResponse(member);
     }
 

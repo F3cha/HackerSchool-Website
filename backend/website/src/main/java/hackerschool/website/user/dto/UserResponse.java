@@ -7,7 +7,7 @@ import hackerschool.website.user.domain.User;
 import java.time.Instant;
 
 /**
- * Same shape for every kind of user. istId, bio and photoUrl are only set for members.
+ * Same shape for every kind of user. istId, jobTitle, bio and photoUrl are only set for members.
  */
 public record UserResponse(
 		Long id,
@@ -17,6 +17,7 @@ public record UserResponse(
 		Role role,
 		Instant createdAt,
 		String istId,
+		String jobTitle,
 		String bio,
 		String photoUrl) {
 
@@ -30,6 +31,7 @@ public record UserResponse(
 				user.getRole(),
 				user.getCreatedAt(),
 				member != null ? member.getIstId() : null,
+				member != null ? member.getJobTitle() : null,
 				member != null ? member.getBio() : null,
 				photoUrl);
 	}

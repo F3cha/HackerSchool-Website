@@ -25,6 +25,10 @@ public class Member extends User {
 
     private String photoPath;
 
+    // Free text set by an admin (e.g. "President"); null if none
+    @Column(length = 100)
+    private String jobTitle;
+
     public Member(String name, String email, String phoneNumber, String istId, String bio, String photoPath) {
         super(name, email, phoneNumber);
         this.istId = istId;
@@ -39,6 +43,10 @@ public class Member extends User {
 
     public void updateBio(String bio) {
         this.bio = bio;
+    }
+
+    public void updateJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle == null || jobTitle.isBlank() ? null : jobTitle.trim();
     }
 
     public void updatePhotoPath(String photoPath) {
