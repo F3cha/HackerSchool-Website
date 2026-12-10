@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 public record ParticipationResponse(
 		Long id,
 		Long activityId,
-		Long clientId,
+		Long userId,
 		ParticipationStatus status,
 		LocalDateTime createdAt,
 		LocalDateTime confirmedAt) {
@@ -17,7 +17,7 @@ public record ParticipationResponse(
 		return new ParticipationResponse(
 				participation.getId(),
 				participation.getActivity().getId(),
-				participation.getClientId(),
+				participation.getUserId(),
 				participation.getStatus(),
 				participation.getCreatedAt(),
 				participation.getConfirmedAt());

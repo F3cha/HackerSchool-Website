@@ -22,6 +22,10 @@ public interface BlogPostRepository extends JpaRepository<BlogPost, Long> {
 	@EntityGraph(attributePaths = "project")
 	List<BlogPost> findAllByAuthorIdOrderByCreatedAtDesc(Long authorId);
 
+	// Newest first, approved or not: the admin content list
+	@EntityGraph(attributePaths = "project")
+	List<BlogPost> findAllByOrderByCreatedAtDesc();
+
 	// Oldest first: the review queue
 	@EntityGraph(attributePaths = "project")
 	List<BlogPost> findAllByApprovedFalseOrderByCreatedAtAsc();

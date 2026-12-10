@@ -22,8 +22,9 @@ public class Participation{
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    // Any logged-in user: client, member, external member or admin. The user lives in the user module, so only the id is stored.
     @Column(nullable = false, updatable = false)
-    private Long clientId;
+    private Long userId;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -35,10 +36,11 @@ public class Participation{
     private LocalDateTime confirmedAt; // null until the participation is confirmed
 
 
-    public Participation(Activity activity, Long clientId){
+    // paysFee is false for members, who always get in for free: they are confirmed right away even on paid activities
+    public Participation(Activity activity, Long userId, boolean paysFee){
         this.activity = activity;
-        this.clientId = clientId;
-        if (activity.isFree()){
+        this.userId = userId;
+        if (activity.isFree() || !paysFee){
             this.status = ParticipationStatus.CONFIRMED;
             this.confirmedAt = LocalDateTime.now();
         } else {

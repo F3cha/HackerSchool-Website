@@ -81,6 +81,12 @@ public class ProjectService {
         return toResponses(projectRepository.findAllByApprovedFalseOrderByCreatedAtAsc());
     }
 
+    // Admin content list: every project, newest first
+    @Transactional(readOnly = true)
+    public List<ProjectResponse> listAllProjects() {
+        return toResponses(projectRepository.findAllByOrderByCreatedAtDesc());
+    }
+
     @Transactional
     public ProjectResponse updateProject(Long id, ProjectRequest request, Actor actor) {
         Project project = findEditableProject(id, actor);

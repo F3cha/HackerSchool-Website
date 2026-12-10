@@ -43,6 +43,13 @@ public class ProjectController {
         return projectService.listMyProjects(Actor.from(jwt));
     }
 
+    // Admin: everything, approved or not, newest first
+    @GetMapping("/all")
+    @PreAuthorize(Access.ADMIN)
+    public List<ProjectResponse> listAll() {
+        return projectService.listAllProjects();
+    }
+
     @GetMapping("/pending")
     @PreAuthorize(Access.ADMIN)
     public List<ProjectResponse> listPending() {

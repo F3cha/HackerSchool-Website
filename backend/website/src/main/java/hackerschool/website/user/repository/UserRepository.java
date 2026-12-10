@@ -24,6 +24,10 @@ public interface UserRepository extends JpaRepository<User, Long> {
 	@Query("select count(m) > 0 from Member m where m.istId = :istId")
 	boolean existsMemberByIstId(@Param("istId") String istId);
 
+	// Includes ExternalMember and Admin
+	@Query("select m from Member m order by m.name")
+	List<Member> findAllMembers();
+
 	@Query("select m from Member m where m.istId = :istId")
 	Optional<Member> findMemberByIstId(@Param("istId") String istId);
 

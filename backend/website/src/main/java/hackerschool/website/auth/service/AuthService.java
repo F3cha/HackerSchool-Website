@@ -14,6 +14,7 @@ import hackerschool.website.user.dto.CreateClientRequest;
 import hackerschool.website.user.dto.UserResponse;
 import hackerschool.website.user.repository.UserRepository;
 import hackerschool.website.user.service.UserService;
+import hackerschool.website.shared.exception.BadRequestException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -87,6 +88,21 @@ public class AuthService {
                 () -> externalUserRepository.save(new ExternalUser(user, passwordHash)));
         loginAttemptService.clear(user.getEmail());
         return issueToken(userService.getUser(user.getId()));
+    }
+
+    // The user deletes themselves; the password proves it's really them. 400 (not 401) on a wrong one,
+    // so the frontend doesn't take it as an expired session.
+    @Transactional
+    public void deleteMyAccount(Long userId, String password) {
+        boolean confirmed = externalUserRepository.findByUserId(userId)
+                .map(login -> passwordEncoder.matches(password, login.getPasswordHash()))
+                .orElse(false);
+        if (!confirmed) {
+            throw new BadRequestException("Wrong password");
+        }
+        String email = userService.getUser(userId).email();
+        userService.deleteUser(userId);
+        loginAttemptService.clear(email);
     }
 
     @Transactional(readOnly = true)

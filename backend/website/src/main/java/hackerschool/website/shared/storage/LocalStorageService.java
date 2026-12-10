@@ -19,11 +19,11 @@ import java.util.UUID;
 @Service
 public class LocalStorageService implements StorageService {
 
+	// No GIFs: still images only
 	private static final Map<String, String> IMAGE_EXTENSIONS = Map.of(
 			"image/jpeg", ".jpg",
 			"image/png", ".png",
-			"image/webp", ".webp",
-			"image/gif", ".gif");
+			"image/webp", ".webp");
 
 	private final Path root;
 	private final String publicPath;

@@ -94,6 +94,9 @@ class ContentFlowTest {
 		assertEquals(200, send("GET", "/api/blogposts/" + id, ana, null).statusCode());
 		assertTrue(containsId(json(send("GET", "/api/blogposts/pending", admin, null), 200), id));
 		assertEquals(403, send("GET", "/api/blogposts/pending", ana, null).statusCode());
+		// The admin list has everything, approved or not; only admins get it
+		assertTrue(containsId(json(send("GET", "/api/blogposts/all", admin, null), 200), id));
+		assertEquals(403, send("GET", "/api/blogposts/all", ana, null).statusCode());
 		assertFalse(containsId(json(send("GET", "/api/blogposts", null, null), 200).get("content"), id));
 
 		assertTrue(json(send("POST", "/api/blogposts/" + id + "/approve", admin, null), 200).get("approved").asBoolean());
@@ -144,6 +147,8 @@ class ContentFlowTest {
 		assertEquals(200, send("GET", "/api/projects/" + projectId, bruno, null).statusCode());
 		assertEquals(404, send("GET", "/api/projects/" + projectId, null, null).statusCode());
 		assertTrue(containsId(json(send("GET", "/api/projects/mine", bruno, null), 200), projectId));
+		assertTrue(containsId(json(send("GET", "/api/projects/all", admin, null), 200), projectId));
+		assertEquals(403, send("GET", "/api/projects/all", bruno, null).statusCode());
 
 		// Only the creator or an admin can edit: Bruno is a member but not the creator
 		assertEquals(403, send("PUT", "/api/projects/" + projectId, bruno, projectJson("Robot 2", brunoId)).statusCode());
@@ -171,6 +176,19 @@ class ContentFlowTest {
 		assertEquals(204, send("DELETE", "/api/projects/" + projectId, ana, null).statusCode());
 		JsonNode orphan = json(send("GET", "/api/blogposts/" + postId, null, null), 200);
 		assertTrue(orphan.get("project").isNull());
+	}
+
+	@Test
+	void publicMembersListShowsMembersWithoutPrivateData() throws Exception {
+		JsonNode members = json(send("GET", "/api/members", null, null), 200);
+		assertTrue(containsId(members, anaId));
+		assertTrue(containsId(members, brunoId));
+		// Clients aren't members
+		assertFalse(containsId(members, clientId));
+		for (JsonNode member : members) {
+			assertFalse(member.has("email"));
+			assertFalse(member.has("phoneNumber"));
+		}
 	}
 
 	private String projectJson(String title, long memberId) {

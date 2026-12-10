@@ -16,9 +16,10 @@ public record ActivityResponse(
 		Integer capacity,
 		Long freeSeats,
 		Long priceCents,
-		ActivityStatus status) {
+		ActivityStatus status,
+		String photoUrl) {
 
-	public static ActivityResponse from(Activity activity, Long freeSeats) {
+	public static ActivityResponse from(Activity activity, Long freeSeats, String photoUrl) {
 		return new ActivityResponse(
 				activity.getId(),
 				activity.getName(),
@@ -30,6 +31,7 @@ public record ActivityResponse(
 				activity.getCapacity(),
 				freeSeats,
 				activity.getPriceCents(),
-				activity.getStatus());
+				activity.getStatus(),
+				photoUrl);
 	}
 }

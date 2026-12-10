@@ -7,8 +7,10 @@ import hackerschool.website.shared.storage.StorageService;
 import hackerschool.website.user.domain.*;
 import hackerschool.website.user.dto.*;
 import hackerschool.website.user.event.MemberCreatedEvent;
+import hackerschool.website.user.event.UserDeletedEvent;
 import hackerschool.website.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.Hibernate;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -75,6 +77,13 @@ public class UserService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<PublicMemberResponse> listPublicMembers() {
+        return userRepository.findAllMembers().stream()
+                .map(m -> PublicMemberResponse.from(m, storageService.urlFor(m.getPhotoPath())))
+                .toList();
+    }
+
     // For other modules that only store user ids; unknown ids are left out
     @Transactional(readOnly = true)
     public Map<Long, UserResponse> getUsersByIds(Collection<Long> ids) {
@@ -93,10 +102,22 @@ public class UserService {
         return toResponse(user);
     }
 
+    // The user's own changes (Profile page): name, phone, and the bio for members
+    @Transactional
+    public UserResponse updateMyProfile(Long id, UpdateMyProfileRequest request) {
+        User user = findUser(id);
+        user.updateContactInfo(request.name().trim(), user.getEmail(), blankToNull(request.phoneNumber()));
+        if (user instanceof Member member) {
+            member.updateBio(blankToNull(request.bio()));
+        }
+        return toResponse(user);
+    }
+
     @Transactional
     public UserResponse updateMemberProfile(Long id, UpdateMemberProfileRequest request) {
         Member member = findMember(id);
         member.updateBio(request.bio());
+        member.updateJobTitle(request.jobTitle());
         return toResponse(member);
     }
 
@@ -118,17 +139,26 @@ public class UserService {
         return toResponse(member);
     }
 
+    // The last admin can't go: nobody could run the site anymore
     @Transactional
     public void deleteUser(Long id) {
         User user = findUser(id);
+        if (user instanceof Admin && userRepository.findAllByType(Admin.class).size() <= 1) {
+            throw new ConflictException("The last admin can't be deleted");
+        }
+        // Listeners run in this transaction, so a failure there keeps the user
+        eventPublisher.publishEvent(new UserDeletedEvent(user.getId()));
         if (user instanceof Member member) {
             storageService.delete(member.getPhotoPath());
         }
         userRepository.delete(user);
     }
 
+    // Unproxied: if a lazy reference (e.g. from a login row) was loaded first, findById returns that proxy,
+    // and "instanceof Member/Admin" would be false for it
     private User findUser(Long id) {
         return userRepository.findById(id)
+                .map(user -> (User) Hibernate.unproxy(user))
                 .orElseThrow(() -> new NotFoundException("User", id));
     }
 
@@ -143,6 +173,10 @@ public class UserService {
         if (userRepository.existsByEmail(email)) {
             throw new ConflictException("Email is already in use");
         }
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
     }
 
     private String normalizeEmail(String email) {

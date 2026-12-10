@@ -44,6 +44,13 @@ public class BlogPostController {
         return blogPostService.listMyBlogPosts(Actor.from(jwt));
     }
 
+    // Admin: everything, approved or not, newest first
+    @GetMapping("/all")
+    @PreAuthorize(Access.ADMIN)
+    public List<BlogPostResponse> listAll() {
+        return blogPostService.listAllBlogPosts();
+    }
+
     @GetMapping("/pending")
     @PreAuthorize(Access.ADMIN)
     public List<BlogPostResponse> listPending() {
