@@ -17,6 +17,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 	@Query("select p from Project p where p.createdById = :userId or :userId member of p.memberIds order by p.createdAt desc")
 	List<Project> findAllInvolving(@Param("userId") Long userId);
 
+	// Newest first, approved or not: the admin content list
+	List<Project> findAllByOrderByCreatedAtDesc();
+
 	// Oldest first: the review queue
 	List<Project> findAllByApprovedFalseOrderByCreatedAtAsc();
 

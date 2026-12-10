@@ -70,6 +70,12 @@ public class BlogPostService {
         return toResponses(blogPostRepository.findAllByAuthorIdOrderByCreatedAtDesc(actor.userId()));
     }
 
+    // Admin content list: every post, newest first
+    @Transactional(readOnly = true)
+    public List<BlogPostResponse> listAllBlogPosts() {
+        return toResponses(blogPostRepository.findAllByOrderByCreatedAtDesc());
+    }
+
     // Admin review queue, oldest first
     @Transactional(readOnly = true)
     public List<BlogPostResponse> listPendingBlogPosts() {

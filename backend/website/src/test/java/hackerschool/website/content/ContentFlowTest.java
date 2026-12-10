@@ -94,6 +94,9 @@ class ContentFlowTest {
 		assertEquals(200, send("GET", "/api/blogposts/" + id, ana, null).statusCode());
 		assertTrue(containsId(json(send("GET", "/api/blogposts/pending", admin, null), 200), id));
 		assertEquals(403, send("GET", "/api/blogposts/pending", ana, null).statusCode());
+		// The admin list has everything, approved or not; only admins get it
+		assertTrue(containsId(json(send("GET", "/api/blogposts/all", admin, null), 200), id));
+		assertEquals(403, send("GET", "/api/blogposts/all", ana, null).statusCode());
 		assertFalse(containsId(json(send("GET", "/api/blogposts", null, null), 200).get("content"), id));
 
 		assertTrue(json(send("POST", "/api/blogposts/" + id + "/approve", admin, null), 200).get("approved").asBoolean());
@@ -144,6 +147,8 @@ class ContentFlowTest {
 		assertEquals(200, send("GET", "/api/projects/" + projectId, bruno, null).statusCode());
 		assertEquals(404, send("GET", "/api/projects/" + projectId, null, null).statusCode());
 		assertTrue(containsId(json(send("GET", "/api/projects/mine", bruno, null), 200), projectId));
+		assertTrue(containsId(json(send("GET", "/api/projects/all", admin, null), 200), projectId));
+		assertEquals(403, send("GET", "/api/projects/all", bruno, null).statusCode());
 
 		// Only the creator or an admin can edit: Bruno is a member but not the creator
 		assertEquals(403, send("PUT", "/api/projects/" + projectId, bruno, projectJson("Robot 2", brunoId)).statusCode());
