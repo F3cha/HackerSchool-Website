@@ -173,6 +173,19 @@ class ContentFlowTest {
 		assertTrue(orphan.get("project").isNull());
 	}
 
+	@Test
+	void publicMembersListShowsMembersWithoutPrivateData() throws Exception {
+		JsonNode members = json(send("GET", "/api/members", null, null), 200);
+		assertTrue(containsId(members, anaId));
+		assertTrue(containsId(members, brunoId));
+		// Clients aren't members
+		assertFalse(containsId(members, clientId));
+		for (JsonNode member : members) {
+			assertFalse(member.has("email"));
+			assertFalse(member.has("phoneNumber"));
+		}
+	}
+
 	private String projectJson(String title, long memberId) {
 		return "{\"title\":\"" + title + "\",\"summary\":\"A robot\",\"description\":\"Long text\","
 				+ "\"githubUrl\":\"https://github.com/hackerschool/robot\",\"memberIds\":[" + memberId + "]}";
