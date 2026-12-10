@@ -9,10 +9,12 @@ import hackerschool.website.shared.security.Actor;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -36,6 +38,13 @@ public class ActivityController {
         return activityService.listAllActivities();
     }
 
+    // The logged-in user's workshops: confirmed or awaiting payment
+    @GetMapping("/mine")
+    @PreAuthorize(Access.ANY_USER)
+    public List<ActivityResponse> listMyActivities(@AuthenticationPrincipal Jwt jwt) {
+        return activityService.listMyActivities(Actor.from(jwt));
+    }
+
     // Public, but drafts are only returned to admins
     @GetMapping("/{id}")
     public ActivityResponse getActivity(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
@@ -53,6 +62,19 @@ public class ActivityController {
     @PreAuthorize(Access.ADMIN)
     public ActivityResponse updateActivity(@PathVariable Long id, @Valid @RequestBody ActivityRequest request) {
         return activityService.updateActivity(id, request);
+    }
+
+    // The workshop's picture (JPEG, PNG or WebP, up to 5 MB); replaces the old one
+    @PutMapping(value = "/{id}/photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize(Access.ADMIN)
+    public ActivityResponse updatePhoto(@PathVariable Long id, @RequestParam("photo") MultipartFile photo) {
+        return activityService.updatePhoto(id, photo);
+    }
+
+    @DeleteMapping("/{id}/photo")
+    @PreAuthorize(Access.ADMIN)
+    public ActivityResponse removePhoto(@PathVariable Long id) {
+        return activityService.removePhoto(id);
     }
 
     @PostMapping("/{id}/publish")

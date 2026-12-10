@@ -25,6 +25,15 @@ public interface ActivityRepository extends JpaRepository<Activity, Long> {
     // Admin view: every activity, newest first
     List<Activity> findAllByOrderByStartingTimeDesc();
 
+    // Activities the user holds a seat in (pass the seat-taking statuses), soonest first
+    @Query("""
+           select a from Activity a
+           where exists (select 1 from Participation p where p.activity = a and p.userId = :userId and p.status in :statuses)
+           order by a.startingTime asc
+           """)
+    List<Activity> findAllWithParticipation(@Param("userId") Long userId,
+                                            @Param("statuses") Collection<ParticipationStatus> statuses);
+
     // Loads the activity and locks its row until the transaction ends, so concurrent registrations queue up
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from Activity a where a.id = :id")

@@ -7,6 +7,7 @@ import hackerschool.website.activity.domain.ParticipationStatus;
 import hackerschool.website.activity.dto.ActivityRequest;
 import hackerschool.website.activity.dto.ActivityResponse;
 import hackerschool.website.activity.dto.ParticipationResponse;
+import hackerschool.website.activity.dto.RegistrationExport;
 import hackerschool.website.activity.repository.ActivityRepository;
 import hackerschool.website.activity.repository.ParticipationRepository;
 import hackerschool.website.shared.exception.BadRequestException;
@@ -14,10 +15,13 @@ import hackerschool.website.shared.exception.ConflictException;
 import hackerschool.website.shared.exception.NotFoundException;
 import hackerschool.website.shared.security.Actor;
 import hackerschool.website.user.domain.Role;
+import hackerschool.website.user.event.UserDeletedEvent;
+import org.springframework.context.event.EventListener;
 import hackerschool.website.shared.storage.StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
@@ -31,6 +35,7 @@ import java.util.concurrent.TimeUnit;
 public class ActivityService {
     private static final List<ParticipationStatus> SEAT_TAKING_STATUSES = List.of(ParticipationStatus.PENDING_PAYMENT, ParticipationStatus.CONFIRMED);
     private static final Duration PAYMENT_WINDOW = Duration.ofMinutes(30); // time to pay before the seat is released
+    private static final String PHOTO_FOLDER = "activities";
     private final ActivityRepository activityRepository;
     private final ParticipationRepository participationRepository;
     private final StorageService storageService;
@@ -107,6 +112,46 @@ public class ActivityService {
     @Transactional(readOnly = true)
     public List<ActivityResponse> listPublishedActivities() {
         return activityRepository.findAllByStatusOrderByStartingTimeAsc(ActivityStatus.PUBLISHED).stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    // Stores the new photo first and only deletes the old one once the swap is done
+    @Transactional
+    public ActivityResponse updatePhoto(Long id, MultipartFile photo) {
+        Activity activity = findActivity(id);
+        String oldPhoto = activity.getPhotoPath();
+        activity.setPhotoPath(storageService.store(photo, PHOTO_FOLDER));
+        storageService.delete(oldPhoto);
+        return toResponse(activity);
+    }
+
+    @Transactional
+    public ActivityResponse removePhoto(Long id) {
+        Activity activity = findActivity(id);
+        storageService.delete(activity.getPhotoPath());
+        activity.setPhotoPath(null);
+        return toResponse(activity);
+    }
+
+    // Every registration of the user, cancelled ones included, for their data export
+    @Transactional(readOnly = true)
+    public List<RegistrationExport> exportRegistrations(Long userId) {
+        return participationRepository.findAllWithActivityByUserId(userId).stream()
+                .map(RegistrationExport::from)
+                .toList();
+    }
+
+    // A deleted user's seats in upcoming activities go back to others. Runs inside the deleting transaction.
+    @EventListener
+    public void onUserDeleted(UserDeletedEvent event) {
+        participationRepository.cancelUpcomingForUser(event.userId(), LocalDateTime.now());
+    }
+
+    // The user's own workshops: those they're confirmed in or holding an unpaid seat in, soonest first
+    @Transactional(readOnly = true)
+    public List<ActivityResponse> listMyActivities(Actor actor) {
+        return activityRepository.findAllWithParticipation(actor.userId(), SEAT_TAKING_STATUSES).stream()
                 .map(this::toResponse)
                 .toList();
     }
