@@ -1,0 +1,88 @@
+@import "tailwindcss";
+
+/*
+ * Original HackerSchool colors (dark #151719, white, green #6dba83) with the capsuledeluxe.com
+ * typography and shapes: Lexend headings, uppercase bold navigation, 2px corners.
+ */
+@theme {
+  --color-page: #151719;
+  --color-surface: #1f2226;
+  --color-surface-2: #1a1c1f;
+  --color-line: #2a2d32;
+  --color-line-strong: #3e4248;
+  --color-fg: #f2f2f2;
+  --color-fg-muted: #b3b3b3;
+  --color-heading: #6dba83;
+  --color-accent: #6dba83;
+  --color-button: #6dba83;
+  --color-button-hover: #8fe0a6;
+
+  --font-sans: "Inter", "Helvetica Neue", Helvetica, ui-sans-serif, sans-serif;
+  --font-heading: "Lexend", "Trebuchet MS", ui-sans-serif, sans-serif;
+
+  --radius-xs: 2px;
+}
+
+@layer base {
+  html {
+    font-size: 15px;
+    color-scheme: dark;
+  }
+  body {
+    @apply bg-page font-sans leading-relaxed text-fg antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading font-bold leading-tight text-heading;
+  }
+  a {
+    @apply font-bold text-accent transition-colors hover:text-fg;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-fg;
+  }
+  ::selection {
+    @apply bg-button text-black;
+  }
+  /* Tailwind v4 resets buttons to the arrow cursor; clickable things should show the hand */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* Green, uppercase, square-ish: the primary call to action */
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xs bg-button px-5 py-2.5 text-sm font-bold uppercase tracking-[0.02em] text-black transition-colors hover:bg-button-hover hover:text-black;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+.member-dialog[open] {
+  animation: dialog-in 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.member-dialog[open]::backdrop {
+  animation: backdrop-in 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
