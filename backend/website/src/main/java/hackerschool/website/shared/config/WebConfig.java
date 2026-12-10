@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
-import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import java.nio.file.Path;
@@ -16,12 +15,6 @@ import java.nio.file.Path;
 public class WebConfig implements WebMvcConfigurer {
 
 	private final StorageProperties storageProperties;
-
-	/** Links in emails point to /set-password; until the frontend exists the backend serves a minimal page. */
-	@Override
-	public void addViewControllers(ViewControllerRegistry registry) {
-		registry.addViewController("/set-password").setViewName("forward:/set-password.html");
-	}
 
 	/** Serves stored files at {@code app.storage.public-path}. */
 	@Override

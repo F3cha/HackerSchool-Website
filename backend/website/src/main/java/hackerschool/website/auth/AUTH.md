@@ -48,7 +48,7 @@ The frontend sends the token back as `Authorization: Bearer <token>`.
 
 On startup, if `ADMIN_EMAIL` is set and **no admin exists yet**, the app creates that admin (named `ADMIN_NAME`) and sends the invite email. The admin opens the link, sets a password, and can then create members. Once any admin exists, this does nothing, so the setting can stay in `.env`. If the email gets lost, use "forgot password" with the same address.
 
-Until the frontend exists, the backend serves a minimal set-password page at `/set-password` (`resources/static/set-password.html`), and `FRONTEND_URL` points to the backend (`http://localhost:8080`). The page removes the token from the address bar and doesn't send it to other sites. Once the frontend has its own `/set-password` page, point `FRONTEND_URL` at the frontend and delete the static page.
+The link opens the frontend's `/set-password` page (`frontend/src/pages/auth/SetPassword.tsx`), at `FRONTEND_URL` (`http://localhost:5173` in development). The page removes the token from the address bar right away so it doesn't stay in history or get shared by accident.
 
 ## Main classes
 
@@ -97,7 +97,7 @@ The integration tests run on in-memory H2. `PasswordFlowTest` swaps in a recordi
 
 `LoginAttemptServiceTest` (unit, with a fake clock) covers expiry after exactly 10 minutes, the per email + IP scope, reset on success, forgetting old failures, and clearing after a password change.
 
-`AdminBootstrapTest` covers the first run (admin created, invite sent, the `/set-password` page served, password set, login as `ADMIN`) and a second run doing nothing.
+`AdminBootstrapTest` covers the first run (admin created, invite sent, password set with the emailed token, login as `ADMIN`) and a second run doing nothing.
 
 `PasswordResetLimiterTest` (unit, fake clock) covers the rolling 24-hour window, the exact retry time, that blocked requests don't extend the wait, per-email limits and cleanup.
 

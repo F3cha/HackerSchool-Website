@@ -54,7 +54,7 @@ public class SecurityConfig {
                                 "/api/auth/forgot-password", "/api/auth/set-password").permitAll()
                         // Public pages; /mine, /pending, /all and participation lists are protected with @PreAuthorize
                         .requestMatchers(HttpMethod.GET, "/api/blogposts/**", "/api/projects/**", "/api/activities", "/api/activities/*", "/api/members").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/files/**", "/set-password", "/set-password.html").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/files/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .anyRequest().authenticated()
                 )

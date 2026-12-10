@@ -46,12 +46,6 @@ class AdminBootstrapTest {
 		RecordingMailService.SentMail invite = mail.await("root@example.com", "Welcome");
 		assertTrue(invite.body().contains("Gonçalo"), invite.body());
 
-		// The link's page is served by the backend
-		HttpResponse<String> page = http.send(HttpRequest.newBuilder(uri("/set-password?token=" + invite.linkToken())).build(),
-				HttpResponse.BodyHandlers.ofString());
-		assertEquals(200, page.statusCode());
-		assertTrue(page.body().contains("Set your password"));
-
 		HttpResponse<String> set = post("/api/auth/set-password", "{\"token\":\"" + invite.linkToken() + "\",\"password\":\"admin-password\"}");
 		assertEquals(200, set.statusCode(), set.body());
 
