@@ -12,7 +12,7 @@ export function initials(name: string) {
  */
 export default function MemberCard({ member, onOpen }: { member: PublicMember; onOpen: () => void }) {
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xs border border-line bg-surface transition-colors hover:border-accent/60 focus-within:border-accent">
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-accent/60 focus-within:border-accent">
       <div className="relative aspect-square overflow-hidden bg-surface-2">
         {member.photoUrl ? (
           <img
@@ -54,7 +54,7 @@ export default function MemberCard({ member, onOpen }: { member: PublicMember; o
 /** Grey placeholder with the card's shape, shown while members load. */
 export function MemberCardSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xs border border-line bg-surface" aria-hidden>
+    <div className="overflow-hidden rounded-lg border border-line bg-surface" aria-hidden>
       <div className="aspect-square animate-pulse bg-surface-2" />
       <div className="space-y-3 p-5">
         <div className="h-3 w-16 animate-pulse rounded-xs bg-line" />

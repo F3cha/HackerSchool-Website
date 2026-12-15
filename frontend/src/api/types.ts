@@ -42,7 +42,10 @@ export type Participation = {
 /** Author/creator on content; null when that user was deleted */
 export type PersonSummary = { id: number; name: string; photoUrl: string | null };
 
-/** GET /api/blogposts/{id}, /all and /pending (admin): only the fields the admin console uses */
+/** One page of a list, e.g. GET /api/blogposts. `page` starts at 0. */
+export type Page<T> = { content: T[]; page: number; size: number; totalElements: number; totalPages: number };
+
+/** GET /api/blogposts (a Page), /{id}, and /all and /pending (admin). `project` is null for org news. */
 export type BlogPost = {
   id: number;
   title: string;
@@ -55,14 +58,19 @@ export type BlogPost = {
   updatedAt: string;
 };
 
-/** GET /api/projects/all and /pending (admin): only the fields the admin console uses */
+/** GET /api/projects (a Page), /{id}, and /all and /pending (admin). `description` is Markdown; the first photo is the cover. */
 export type Project = {
   id: number;
   title: string;
-  summary: string | null;
+  summary: string;
+  description: string;
+  githubUrl: string | null;
   approved: boolean;
   createdBy: PersonSummary | null;
+  members: PersonSummary[];
+  photos: { id: number; url: string }[];
   createdAt: string;
+  updatedAt: string;
 };
 
 /** POST/PUT /api/activities (admin). Times are local, "2026-12-12T14:00". */

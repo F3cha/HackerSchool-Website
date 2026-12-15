@@ -36,7 +36,7 @@ export default function MemberDialog({ member, onClose }: { member: PublicMember
       className="member-dialog m-auto w-[min(56rem,calc(100%-2rem))] overflow-visible bg-transparent p-0 text-fg backdrop:bg-black/70 backdrop:backdrop-blur-sm"
     >
       {member && (
-        <article className="relative grid max-h-[calc(100svh-2rem)] overflow-y-auto rounded-xs border border-line bg-surface shadow-2xl shadow-black/60 sm:grid-cols-[2fr_3fr]">
+        <article className="relative grid max-h-[calc(100svh-2rem)] overflow-y-auto rounded-lg border border-line bg-surface shadow-2xl shadow-black/60 sm:grid-cols-[2fr_3fr]">
           <div className="aspect-square bg-surface-2 sm:aspect-auto sm:min-h-full">
             {member.photoUrl ? (
               <img src={member.photoUrl} alt="" className="h-full w-full object-cover" />
