@@ -2,6 +2,7 @@ package hackerschool.website.content;
 
 import hackerschool.website.auth.domain.ExternalUser;
 import hackerschool.website.auth.repository.ExternalUserRepository;
+import hackerschool.website.content.service.ContentImageService;
 import hackerschool.website.user.domain.Admin;
 import hackerschool.website.user.domain.Client;
 import hackerschool.website.user.domain.ExternalMember;
@@ -23,6 +24,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -51,6 +53,9 @@ class ContentFlowTest {
 
 	@Autowired
 	PasswordEncoder passwordEncoder;
+
+	@Autowired
+	ContentImageService contentImageService;
 
 	private final HttpClient http = HttpClient.newHttpClient();
 
@@ -114,6 +119,36 @@ class ContentFlowTest {
 		// Admin can remove anyone's post
 		assertEquals(204, send("DELETE", "/api/blogposts/" + id, admin, null).statusCode());
 		assertEquals(404, send("GET", "/api/blogposts/" + id, admin, null).statusCode());
+	}
+
+	@Test
+	void imagesInTheTextLiveAsLongAsTheTextUsesThem() throws Exception {
+		assertEquals(403, upload("/api/content-images", client, "image").statusCode());
+		assertEquals(401, upload("/api/content-images", null, "image").statusCode());
+
+		String kept = json(upload("/api/content-images", ana, "image"), 201).get("url").asString();
+		String dropped = json(upload("/api/content-images", ana, "image"), 201).get("url").asString();
+		String neverUsed = json(upload("/api/content-images", ana, "image"), 201).get("url").asString();
+		assertTrue(kept.startsWith("/files/content/"));
+		assertEquals(200, send("GET", kept, null, null).statusCode());
+
+		long id = json(send("POST", "/api/blogposts", ana, postJson("![a](" + kept + ") and ![b](" + dropped + ")")), 201).get("id").asLong();
+		// The edit takes one image out of the text
+		json(send("PUT", "/api/blogposts/" + id, ana, postJson("Only ![a](" + kept + ")")), 200);
+
+		// The export lists every image Ana uploaded
+		String export = send("GET", "/api/users/me/export", ana, null).body();
+		assertTrue(export.contains(kept) && export.contains(dropped) && export.contains(neverUsed));
+
+		// Cleanup removes the unused ones and keeps the one in the post
+		contentImageService.deleteUnusedSince(LocalDateTime.now().plusMinutes(1));
+		assertEquals(200, send("GET", kept, null, null).statusCode());
+		assertEquals(404, send("GET", dropped, null, null).statusCode());
+		assertEquals(404, send("GET", neverUsed, null, null).statusCode());
+
+		// Deleting the post deletes its images
+		assertEquals(204, send("DELETE", "/api/blogposts/" + id, ana, null).statusCode());
+		assertEquals(404, send("GET", kept, null, null).statusCode());
 	}
 
 	@Test
@@ -189,6 +224,10 @@ class ContentFlowTest {
 			assertFalse(member.has("email"));
 			assertFalse(member.has("phoneNumber"));
 		}
+	}
+
+	private static String postJson(String content) {
+		return "{\"title\":\"With images\",\"content\":\"" + content + "\"}";
 	}
 
 	private String projectJson(String title, long memberId) {

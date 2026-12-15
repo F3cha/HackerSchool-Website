@@ -17,5 +17,7 @@ public record MyDataExport(
 		UserResponse profile,
 		List<RegistrationExport> workshopRegistrations,
 		List<BlogPostResponse> blogPosts,
-		List<ProjectResponse> projects) {
+		List<ProjectResponse> projects,
+		// Images uploaded for the text of posts and projects, used or not
+		List<String> contentImages) {
 }

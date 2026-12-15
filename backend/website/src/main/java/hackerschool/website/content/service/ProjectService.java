@@ -40,6 +40,7 @@ public class ProjectService {
     private final BlogPostRepository blogPostRepository;
     private final StorageService storageService;
     private final PeopleLookup peopleLookup;
+    private final ContentImageService contentImageService;
 
     @Transactional
     public ProjectResponse createProject(ProjectRequest request, Actor actor) {
@@ -49,7 +50,9 @@ public class ProjectService {
         if (actor.isAdmin()) {
             project.approve();
         }
-        return toResponse(projectRepository.save(project));
+        Project saved = projectRepository.save(project);
+        contentImageService.syncProject(saved.getId(), saved.getDescription());
+        return toResponse(saved);
     }
 
     // Public sees approved projects; creator, members and admins also see pending ones
@@ -93,6 +96,7 @@ public class ProjectService {
         Set<Long> memberIds = withCreator(request.memberIds(), project.getCreatedById());
         peopleLookup.ensureMembers(memberIds);
         project.update(request.title(), request.summary(), request.description(), blankToNull(request.githubUrl()), memberIds);
+        contentImageService.syncProject(id, request.description());
         markEdited(project, actor);
         return toResponse(project);
     }
@@ -132,6 +136,7 @@ public class ProjectService {
         Project project = findEditableProject(id, actor);
         blogPostRepository.detachFromProject(id);
         project.getPhotos().forEach(photo -> storageService.delete(photo.getPath()));
+        contentImageService.deleteForProject(id);
         projectRepository.delete(project);
     }
 

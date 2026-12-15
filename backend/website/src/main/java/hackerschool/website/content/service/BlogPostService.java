@@ -35,6 +35,7 @@ public class BlogPostService {
     private final ProjectService projectService;
     private final StorageService storageService;
     private final PeopleLookup peopleLookup;
+    private final ContentImageService contentImageService;
 
     @Transactional
     public BlogPostResponse createBlogPost(BlogPostRequest request, Actor actor) {
@@ -42,7 +43,9 @@ public class BlogPostService {
         if (actor.isAdmin()) {
             blogPost.approve();
         }
-        return toResponse(blogPostRepository.save(blogPost));
+        BlogPost saved = blogPostRepository.save(blogPost);
+        contentImageService.syncBlogPost(saved.getId(), saved.getContent());
+        return toResponse(saved);
     }
 
     // Public sees approved posts; the author and admins also see pending ones
@@ -86,6 +89,7 @@ public class BlogPostService {
     public BlogPostResponse updateBlogPost(Long id, BlogPostRequest request, Actor actor) {
         BlogPost blogPost = findEditableBlogPost(id, actor);
         blogPost.update(request.title(), request.content(), findProject(request.projectId()));
+        contentImageService.syncBlogPost(id, request.content());
         markEdited(blogPost, actor);
         return toResponse(blogPost);
     }
@@ -120,6 +124,7 @@ public class BlogPostService {
     public void deleteBlogPost(Long id, Actor actor) {
         BlogPost blogPost = findEditableBlogPost(id, actor);
         storageService.delete(blogPost.getImagePath());
+        contentImageService.deleteForBlogPost(id);
         blogPostRepository.delete(blogPost);
     }
 

@@ -4,6 +4,7 @@ import hackerschool.website.activity.service.ActivityService;
 import hackerschool.website.auth.dto.DeleteAccountRequest;
 import hackerschool.website.auth.service.AuthService;
 import hackerschool.website.content.service.BlogPostService;
+import hackerschool.website.content.service.ContentImageService;
 import hackerschool.website.content.service.ProjectService;
 import hackerschool.website.privacy.dto.MyDataExport;
 import hackerschool.website.shared.security.Access;
@@ -40,6 +41,7 @@ public class MyDataController {
     private final ActivityService activityService;
     private final BlogPostService blogPostService;
     private final ProjectService projectService;
+    private final ContentImageService contentImageService;
 
     @GetMapping("/export")
     @PreAuthorize(Access.ANY_USER)
@@ -52,10 +54,12 @@ public class MyDataController {
                 activityService.exportRegistrations(actor.userId()),
                 // Only members can write posts or have projects
                 member ? blogPostService.listMyBlogPosts(actor) : List.of(),
-                member ? projectService.listMyProjects(actor) : List.of());
+                member ? projectService.listMyProjects(actor) : List.of(),
+                member ? contentImageService.listMyImageUrls(actor) : List.of());
     }
 
-    // Needs the current password. Upcoming registrations are cancelled; posts and projects stay without an author.
+    // Needs the current password. Upcoming registrations are cancelled; posts and projects stay without an author,
+    // with the images in their text. Uploaded images not in any post or project are deleted.
     @DeleteMapping
     @PreAuthorize(Access.ANY_USER)
     @ResponseStatus(HttpStatus.NO_CONTENT)

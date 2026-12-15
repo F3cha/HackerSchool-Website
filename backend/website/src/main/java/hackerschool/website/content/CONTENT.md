@@ -1,7 +1,13 @@
 # Content: blog posts and projects
 
 - **Project:** what it is (`title`, short `summary` "bio", long `description`), an optional `githubUrl`, who works on it (`members`) and `photos`.
-- **Blog post:** news, either about one project (`projectId`) or about the org (no project). Has an optional cover image.
+- **Blog post:** news, either about one project (`projectId`) or about the org (no project). Has an optional cover image. `content` is Markdown: the backend stores it as written, and the frontend renders it (no raw HTML, and no images from other sites).
+- **Content image:** a picture inside the text of a post or project description. A member uploads it with `POST /api/content-images` (multipart field `image`) and puts the returned `url` in the Markdown as `![description](url)`. It's uploaded before the text is saved, so it belongs to nothing at first:
+  - saving a post or project links the images its text mentions, and releases the ones it no longer mentions;
+  - an image that's unused for 24 hours is deleted (hourly job), and deleting a post or project deletes its images;
+  - each member can have at most 30 unused images at a time;
+  - the image is public at its URL from the upload on, even while its post waits for review (the name is random, so it can't be guessed);
+  - the data export lists the user's images; deleting an account deletes their unused ones, and images in posts stay with the post.
 
 A project's news is `GET /api/blogposts?projectId={id}`.
 
@@ -66,3 +72,4 @@ Paged lists return `{ content, page, size, totalElements, totalPages }`.
   - photo upload and removal
   - linking a post and filtering by `projectId`
   - deleting a project keeps its posts
+- **Content images:** only members upload; an image in a saved post survives cleanup, one removed from the text or never used doesn't, deleting the post deletes it, and the export lists them all.
