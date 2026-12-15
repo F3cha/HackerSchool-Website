@@ -6,10 +6,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
-import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -20,17 +19,16 @@ import java.util.UUID;
 public class LocalStorageService implements StorageService {
 
 	// No GIFs: still images only
-	private static final Map<String, String> IMAGE_EXTENSIONS = Map.of(
-			"image/jpeg", ".jpg",
-			"image/png", ".png",
-			"image/webp", ".webp");
+	private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
 
 	private final Path root;
 	private final String publicPath;
+	private final ImageProcessor imageProcessor;
 
-	public LocalStorageService(StorageProperties properties) {
+	public LocalStorageService(StorageProperties properties, ImageProcessor imageProcessor) {
 		this.root = Path.of(properties.location()).toAbsolutePath().normalize();
 		this.publicPath = properties.publicPath();
+		this.imageProcessor = imageProcessor;
 	}
 
 	@Override
@@ -39,16 +37,23 @@ public class LocalStorageService implements StorageService {
 			throw new BadRequestException("File is empty");
 		}
 		String contentType = file.getContentType();
-		String extension = contentType == null ? null : IMAGE_EXTENSIONS.get(contentType);
-		if (extension == null) {
+		if (contentType == null || !IMAGE_TYPES.contains(contentType)) {
 			throw new BadRequestException("Unsupported file type: " + contentType);
 		}
 
-		String key = folder + "/" + UUID.randomUUID() + extension;
+		// Never the original bytes: resized, upright and without metadata (see ImageProcessor)
+		ImageProcessor.Result image;
+		try {
+			image = imageProcessor.process(file.getBytes(), contentType);
+		} catch (IOException e) {
+			throw new StorageException("Could not read upload", e);
+		}
+
+		String key = folder + "/" + UUID.randomUUID() + image.extension();
 		Path target = resolve(key);
-		try (InputStream in = file.getInputStream()) {
+		try {
 			Files.createDirectories(target.getParent());
-			Files.copy(in, target);
+			Files.write(target, image.bytes());
 		} catch (IOException e) {
 			throw new StorageException("Could not store file", e);
 		}
