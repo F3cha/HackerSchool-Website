@@ -60,6 +60,84 @@
   }
 }
 
+/* Text written in Markdown (components/Markdown.tsx) */
+@layer components {
+  .markdown {
+    @apply space-y-5 break-words;
+  }
+  .markdown :is(h2, h3, h4, h5, h6) {
+    /* The scroll margin clears the sticky navbar when a link jumps here */
+    @apply scroll-mt-32 font-heading font-bold leading-tight text-heading;
+  }
+  .markdown h2 {
+    @apply mt-10 text-3xl;
+  }
+  .markdown h3 {
+    @apply mt-8 text-2xl;
+  }
+  .markdown h4 {
+    @apply mt-6 text-xl;
+  }
+  .markdown > :first-child {
+    @apply mt-0;
+  }
+  .markdown ul {
+    @apply list-disc space-y-1.5 pl-6 marker:text-accent;
+  }
+  .markdown ol {
+    @apply list-decimal space-y-1.5 pl-6 marker:text-accent;
+  }
+  .markdown .contains-task-list {
+    @apply list-none pl-0;
+  }
+  .markdown blockquote {
+    @apply space-y-3 border-l-2 border-accent pl-5 text-fg-muted;
+  }
+  .markdown code {
+    @apply rounded-md bg-surface px-1.5 py-0.5 font-mono text-[0.9em];
+  }
+  .markdown pre {
+    @apply overflow-x-auto rounded-lg border border-line bg-surface p-4 text-base;
+  }
+  .markdown pre code {
+    @apply bg-transparent p-0;
+  }
+  /* Code colors: classes from highlight.js */
+  .markdown :is(.hljs-comment, .hljs-quote) {
+    @apply text-fg-muted italic;
+  }
+  .markdown :is(.hljs-keyword, .hljs-selector-tag, .hljs-literal, .hljs-type, .hljs-meta) {
+    color: #8fb8f0;
+  }
+  .markdown :is(.hljs-string, .hljs-regexp, .hljs-addition) {
+    color: #8fe0a6;
+  }
+  .markdown :is(.hljs-number, .hljs-symbol, .hljs-attr, .hljs-attribute, .hljs-variable) {
+    color: #f0b98a;
+  }
+  .markdown :is(.hljs-title, .hljs-built_in, .hljs-name, .hljs-section) {
+    color: #e3d08a;
+  }
+  .markdown .hljs-deletion {
+    color: #f09a9a;
+  }
+  .markdown img {
+    @apply rounded-lg border border-line;
+  }
+  .markdown table {
+    @apply w-full text-left text-base;
+  }
+  .markdown :is(th, td) {
+    @apply border border-line px-3 py-2;
+  }
+  .markdown th {
+    @apply bg-surface;
+  }
+  .markdown hr {
+    @apply border-line-strong;
+  }
+}
+
 @keyframes dialog-in {
   from {
     opacity: 0;

@@ -6,6 +6,7 @@ import type { BlogPost } from "../../api/types";
 import { useApi } from "../../api/useApi";
 import { Badge, ConfirmDialog, DANGER_BUTTON, LoadError } from "../../components/admin/AdminDialog";
 import { FormError } from "../../components/AuthForm";
+import BlogArticle from "../../components/BlogArticle";
 import { localeFor } from "../../components/EventCard";
 import { useLanguage } from "../../i18n/context";
 
@@ -36,7 +37,7 @@ export default function AdminBlogPost() {
   };
 
   return (
-    <section aria-labelledby="admin-blogpost">
+    <section aria-label={t.admin.overview.blogPost}>
       <Link to="/admin/content" className="mb-5 inline-flex items-center gap-2 text-sm">
         <ArrowLeft className="h-4 w-4" aria-hidden />
         {c.backToList}
@@ -78,19 +79,16 @@ export default function AdminBlogPost() {
             </div>
           )}
 
-          <article className="mx-auto max-w-[760px]">
-            <p className="text-xs font-bold uppercase tracking-[0.05em] text-accent">{post.project?.title ?? c.orgNews}</p>
-            <h2 id="admin-blogpost" className="mt-2 text-3xl sm:text-4xl">
-              {post.title}
-            </h2>
-            <p className="mt-3 text-sm text-fg-muted">
-              {t.admin.overview.by(post.author?.name ?? t.admin.overview.unknownAuthor)} · {date.format(new Date(post.createdAt))}
-              {post.updatedAt !== post.createdAt && <> · {c.edited(date.format(new Date(post.updatedAt)))}</>}
-            </p>
-            {post.imageUrl && <img src={post.imageUrl} alt="" className="mt-6 w-full rounded-xs border border-line object-cover" />}
-            {/* Plain text for now: keep the author's line breaks */}
-            <div className="mt-6 whitespace-pre-wrap break-words leading-relaxed text-fg">{post.content}</div>
-          </article>
+          <BlogArticle
+            post={post}
+            heading="h2"
+            date={
+              <>
+                {date.format(new Date(post.createdAt))}
+                {post.updatedAt !== post.createdAt && <> · {c.edited(date.format(new Date(post.updatedAt)))}</>}
+              </>
+            }
+          />
 
           {deleting && (
             <ConfirmDialog

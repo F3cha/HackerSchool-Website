@@ -30,7 +30,7 @@ export default function Members() {
       )}
 
       {error && (
-        <div role="alert" className="flex flex-col items-start gap-4 rounded-xs border border-line bg-surface p-6">
+        <div role="alert" className="flex flex-col items-start gap-4 rounded-lg border border-line bg-surface p-6">
           <p className="text-fg">{t.members.error}</p>
           <button type="button" onClick={reload} className="btn">
             <RotateCw className="h-4 w-4" aria-hidden />
@@ -40,7 +40,7 @@ export default function Members() {
       )}
 
       {members && members.length === 0 && (
-        <div className="flex flex-col items-center gap-3 rounded-xs border border-dashed border-line-strong py-16 text-center">
+        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-line-strong py-16 text-center">
           <Users className="h-10 w-10 text-fg-muted" aria-hidden />
           <p className="text-fg-muted">{t.members.empty}</p>
         </div>

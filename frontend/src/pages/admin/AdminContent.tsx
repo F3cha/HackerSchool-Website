@@ -1,6 +1,6 @@
-import { Check, ChevronRight, FileText, FolderGit2, Trash2 } from "lucide-react";
+import { Check, ChevronRight, FileText, FolderGit2, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useLocation, useSearchParams } from "react-router";
 import { apiPost, apiRequest } from "../../api/client";
 import type { BlogPost, Project } from "../../api/types";
 import { useApi } from "../../api/useApi";
@@ -28,6 +28,9 @@ type Row = { id: number; title: string; author: string | null; project: string |
 export default function AdminContent() {
   const { t, lang } = useLanguage();
   const [params, setParams] = useSearchParams();
+  // The editors come back here (to this tab) after saving or cancelling
+  const location = useLocation();
+  const backHere = { from: location.pathname + location.search };
   const kind: Kind = params.get("type") === "projects" ? "projects" : "blogposts";
   const [filter, setFilter] = useState<Filter>("ALL");
 
@@ -136,7 +139,13 @@ export default function AdminContent() {
             </button>
           ))}
         </div>
-        {rows && <span className="text-sm text-fg-muted sm:ml-auto">{c.count(shown.length)}</span>}
+        <div className="flex items-center gap-4 sm:ml-auto">
+          {rows && <span className="text-sm text-fg-muted">{c.count(shown.length)}</span>}
+          <Link to={kind === "blogposts" ? "/blog/new" : "/projects/new"} state={backHere} className="btn">
+            <Plus className="h-4 w-4" aria-hidden />
+            {kind === "blogposts" ? c.newPost : c.newProject}
+          </Link>
+        </div>
       </div>
 
       {actionError && !deleting && (
@@ -175,7 +184,10 @@ export default function AdminContent() {
                         <ChevronRight className="h-4 w-4 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5" aria-hidden />
                       </Link>
                     ) : (
-                      <p className="truncate font-bold text-fg">{row.title}</p>
+                      <Link to={`/projects/${row.id}`} state={backHere} className="group flex items-center gap-2 font-bold text-fg hover:text-accent">
+                        <span className="truncate">{row.title}</span>
+                        <ChevronRight className="h-4 w-4 shrink-0 opacity-50 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                      </Link>
                     )}
                   </td>
                   <td className="px-4 py-3">{row.author ?? <span className="text-fg-muted">{t.admin.workshops.deletedUser}</span>}</td>
@@ -192,6 +204,10 @@ export default function AdminContent() {
                           {t.admin.overview.approve}
                         </button>
                       )}
+                      <Link to={`/${kind === "blogposts" ? "blog" : "projects"}/${row.id}/edit`} state={backHere} className={SECONDARY_BUTTON}>
+                        <Pencil className="h-3.5 w-3.5" aria-hidden />
+                        {c.edit}
+                      </Link>
                       <button
                         type="button"
                         onClick={() => {

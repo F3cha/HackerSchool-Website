@@ -9,6 +9,7 @@ import { localeFor } from "../components/EventCard";
 import { initials } from "../components/MemberCard";
 import { useAuth } from "../auth/context";
 import { useLanguage } from "../i18n/context";
+import MyPosts from "../components/MyPosts";
 import { EditDetails, YourData } from "./ProfileAccount";
 
 /** /profile: the logged-in user's details and their workshop registrations. */
@@ -57,6 +58,7 @@ export default function Profile() {
 
         <div className="space-y-8">
           <MyWorkshops />
+          {isMember && <MyPosts />}
           <YourData />
         </div>
       </div>
