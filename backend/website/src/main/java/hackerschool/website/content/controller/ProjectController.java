@@ -56,28 +56,29 @@ public class ProjectController {
         return projectService.listPendingProjects();
     }
 
+    // Only admins create, change and delete projects
     @PostMapping
-    @PreAuthorize(Access.MEMBER)
+    @PreAuthorize(Access.ADMIN)
     @ResponseStatus(HttpStatus.CREATED)
     public ProjectResponse createProject(@Valid @RequestBody ProjectRequest request, @AuthenticationPrincipal Jwt jwt) {
         return projectService.createProject(request, Actor.from(jwt));
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize(Access.MEMBER)
+    @PreAuthorize(Access.ADMIN)
     public ProjectResponse updateProject(@PathVariable Long id, @Valid @RequestBody ProjectRequest request, @AuthenticationPrincipal Jwt jwt) {
         return projectService.updateProject(id, request, Actor.from(jwt));
     }
 
     @PostMapping(value = "/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize(Access.MEMBER)
+    @PreAuthorize(Access.ADMIN)
     @ResponseStatus(HttpStatus.CREATED)
     public ProjectResponse addPhoto(@PathVariable Long id, @RequestParam("photo") MultipartFile photo, @AuthenticationPrincipal Jwt jwt) {
         return projectService.addPhoto(id, photo, Actor.from(jwt));
     }
 
     @DeleteMapping("/{id}/photos/{photoId}")
-    @PreAuthorize(Access.MEMBER)
+    @PreAuthorize(Access.ADMIN)
     public ProjectResponse removePhoto(@PathVariable Long id, @PathVariable Long photoId, @AuthenticationPrincipal Jwt jwt) {
         return projectService.removePhoto(id, photoId, Actor.from(jwt));
     }
@@ -89,7 +90,7 @@ public class ProjectController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize(Access.MEMBER)
+    @PreAuthorize(Access.ADMIN)
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteProject(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt) {
         projectService.deleteProject(id, Actor.from(jwt));

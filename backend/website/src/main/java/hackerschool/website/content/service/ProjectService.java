@@ -28,8 +28,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Any member can create a project; only its creator or an admin can change it.
- * Projects by non-admins (and their later edits) wait for admin approval before they are public.
+ * Only admins create, change and delete projects (the controller enforces it), so new projects are public right away.
+ * The creator check and the approval flow stay for projects created before that rule.
  */
 @Service
 @RequiredArgsConstructor

@@ -160,55 +160,56 @@ class ContentFlowTest {
 
 	@Test
 	void projectMembersPhotosAndBlogPosts() throws Exception {
+		// Only admins create projects
+		assertEquals(403, send("POST", "/api/projects", ana, projectJson("Robot", brunoId)).statusCode());
+		assertEquals(403, send("POST", "/api/projects", client, projectJson("Robot", brunoId)).statusCode());
+
 		// Clients can't be project members
-		assertEquals(400, send("POST", "/api/projects", ana,
+		assertEquals(400, send("POST", "/api/projects", admin,
 				projectJson("Robot", clientId)).statusCode());
 
 		// Only GitHub repo links are accepted
-		assertEquals(400, send("POST", "/api/projects", ana, projectJson("Robot", brunoId)
+		assertEquals(400, send("POST", "/api/projects", admin, projectJson("Robot", brunoId)
 				.replace("https://github.com/hackerschool/robot", "javascript:alert(1)")).statusCode());
-		assertEquals(400, send("POST", "/api/projects", ana, projectJson("Robot", brunoId)
+		assertEquals(400, send("POST", "/api/projects", admin, projectJson("Robot", brunoId)
 				.replace("https://github.com/hackerschool/robot", "https://evil.com/hackerschool/robot")).statusCode());
 
-		JsonNode project = json(send("POST", "/api/projects", ana, projectJson("Robot", brunoId)), 201);
+		JsonNode project = json(send("POST", "/api/projects", admin, projectJson("Robot", brunoId)), 201);
 		long projectId = project.get("id").asLong();
 		assertEquals("https://github.com/hackerschool/robot", project.get("githubUrl").asString());
-		assertFalse(project.get("approved").asBoolean());
+		// An admin's project is public right away
+		assertTrue(project.get("approved").asBoolean());
+		assertEquals(200, send("GET", "/api/projects/" + projectId, null, null).statusCode());
+		assertTrue(containsId(json(send("GET", "/api/projects", null, null), 200).get("content"), projectId));
 		// The creator is always a member
 		assertEquals(2, project.get("members").size());
-		assertEquals(anaId, project.get("createdBy").get("id").asLong());
-
-		// Members of a pending project can see it; the public can't
-		assertEquals(200, send("GET", "/api/projects/" + projectId, bruno, null).statusCode());
-		assertEquals(404, send("GET", "/api/projects/" + projectId, null, null).statusCode());
 		assertTrue(containsId(json(send("GET", "/api/projects/mine", bruno, null), 200), projectId));
 		assertTrue(containsId(json(send("GET", "/api/projects/all", admin, null), 200), projectId));
 		assertEquals(403, send("GET", "/api/projects/all", bruno, null).statusCode());
 
-		// Only the creator or an admin can edit: Bruno is a member but not the creator
+		// Team members can't change it either
 		assertEquals(403, send("PUT", "/api/projects/" + projectId, bruno, projectJson("Robot 2", brunoId)).statusCode());
+		assertEquals(403, upload("/api/projects/" + projectId + "/photos", bruno, "photo").statusCode());
+		assertEquals("Robot 2", json(send("PUT", "/api/projects/" + projectId, admin, projectJson("Robot 2", brunoId)), 200)
+				.get("title").asString());
 
-		JsonNode withPhoto = json(upload("/api/projects/" + projectId + "/photos", ana, "photo"), 201);
+		JsonNode withPhoto = json(upload("/api/projects/" + projectId + "/photos", admin, "photo"), 201);
 		assertEquals(1, withPhoto.get("photos").size());
 		long photoId = withPhoto.get("photos").get(0).get("id").asLong();
 		assertTrue(withPhoto.get("photos").get(0).get("url").asString().startsWith("/files/projects/"));
-
-		json(send("POST", "/api/projects/" + projectId + "/approve", admin, null), 200);
-		assertEquals(200, send("GET", "/api/projects/" + projectId, null, null).statusCode());
-		assertTrue(containsId(json(send("GET", "/api/projects", null, null), 200).get("content"), projectId));
 
 		// A post about the project shows up in the project's news
 		JsonNode post = json(send("POST", "/api/blogposts", admin,
 				"{\"title\":\"Robot update\",\"content\":\"It walks\",\"projectId\":" + projectId + "}"), 201);
 		long postId = post.get("id").asLong();
-		assertEquals("Robot", post.get("project").get("title").asString());
+		assertEquals("Robot 2", post.get("project").get("title").asString());
 		assertTrue(containsId(json(send("GET", "/api/blogposts?projectId=" + projectId, null, null), 200).get("content"), postId));
 
-		assertEquals(0, json(send("DELETE", "/api/projects/" + projectId + "/photos/" + photoId, ana, null), 200).get("photos").size());
+		assertEquals(0, json(send("DELETE", "/api/projects/" + projectId + "/photos/" + photoId, admin, null), 200).get("photos").size());
 
 		// Deleting the project keeps its posts as org news
 		assertEquals(403, send("DELETE", "/api/projects/" + projectId, bruno, null).statusCode());
-		assertEquals(204, send("DELETE", "/api/projects/" + projectId, ana, null).statusCode());
+		assertEquals(204, send("DELETE", "/api/projects/" + projectId, admin, null).statusCode());
 		JsonNode orphan = json(send("GET", "/api/blogposts/" + postId, null, null), 200);
 		assertTrue(orphan.get("project").isNull());
 	}
