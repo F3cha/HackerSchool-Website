@@ -20,4 +20,8 @@ public interface PasswordTokenRepository extends JpaRepository<PasswordToken, Lo
 	@Query("update PasswordToken t set t.usedAt = :now where t.user.id = :userId and t.purpose = :purpose and t.usedAt is null")
 	void invalidateUnused(@Param("userId") Long userId, @Param("purpose") PasswordTokenPurpose purpose, @Param("now") Instant now);
 
+	@Modifying
+	@Query("delete from PasswordToken t where t.expiresAt < :now")
+	void deleteExpired(@Param("now") Instant now);
+
 }

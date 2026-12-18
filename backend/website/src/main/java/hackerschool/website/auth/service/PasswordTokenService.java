@@ -6,6 +6,7 @@ import hackerschool.website.auth.repository.PasswordTokenRepository;
 import hackerschool.website.shared.exception.BadRequestException;
 import hackerschool.website.user.domain.User;
 import lombok.RequiredArgsConstructor;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.concurrent.TimeUnit;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +46,12 @@ public class PasswordTokenService {
                 .orElseThrow(() -> new BadRequestException("This link is invalid or has expired"));
         passwordToken.markUsed(now);
         return passwordToken;
+    }
+
+    @Scheduled(fixedDelay = 1, timeUnit = TimeUnit.HOURS)
+    @Transactional
+    public void deleteExpired() {
+        passwordTokenRepository.deleteExpired(Instant.now());
     }
 
     private static String hash(String token) {
