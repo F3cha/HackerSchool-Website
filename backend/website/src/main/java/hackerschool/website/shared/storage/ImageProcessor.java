@@ -3,6 +3,7 @@ package hackerschool.website.shared.storage;
 import hackerschool.website.shared.exception.BadRequestException;
 import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.stereotype.Component;
+import org.springframework.web.multipart.MultipartFile;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -18,6 +19,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.util.Iterator;
+import java.util.Set;
 
 /**
  * Makes an uploaded image fit for the site: at most {@value #MAX_SIDE} px on its longest side, turned upright
@@ -34,8 +36,30 @@ public class ImageProcessor {
 	// Checked from the header before decoding, so a small file claiming huge dimensions can't exhaust memory
 	static final long MAX_PIXELS = 40_000_000L;
 	private static final float JPEG_QUALITY = 0.82f;
+	// No GIFs: still images only
+	private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
 
 	public record Result(byte[] bytes, String extension) {
+
+		public String contentType() {
+			return ".png".equals(extension) ? "image/png" : "image/jpeg";
+		}
+	}
+
+	/** Checks that the upload is a supported image and processes it. Used by every {@link StorageService}. */
+	public Result prepare(MultipartFile file) {
+		if (file == null || file.isEmpty()) {
+			throw new BadRequestException("File is empty");
+		}
+		String contentType = file.getContentType();
+		if (contentType == null || !IMAGE_TYPES.contains(contentType)) {
+			throw new BadRequestException("Unsupported file type: " + contentType);
+		}
+		try {
+			return process(file.getBytes(), contentType);
+		} catch (IOException e) {
+			throw new StorageException("Could not read upload", e);
+		}
 	}
 
 	/** @param contentType the upload's type, already checked to be JPEG, PNG or WebP */

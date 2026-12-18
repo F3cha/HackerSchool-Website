@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class ActivityService {
     private static final List<ParticipationStatus> SEAT_TAKING_STATUSES = List.of(ParticipationStatus.PENDING_PAYMENT, ParticipationStatus.CONFIRMED);
-    private static final Duration PAYMENT_WINDOW = Duration.ofMinutes(30); // time to pay before the seat is released
+    private static final Duration PAYMENT_WINDOW = Duration.ofHours(24); // time to pay before the seat is released, wh
     private static final String PHOTO_FOLDER = "activities";
     private final ActivityRepository activityRepository;
     private final ParticipationRepository participationRepository;
@@ -187,8 +187,7 @@ public class ActivityService {
         if (countFreeSeats(activity) <= 0) {
             throw new ConflictException("Activity is full");
         }
-        // Members (any kind, admins included) always get in for free; only clients pay
-        boolean paysFee = actor.role() == Role.CLIENT;
+        boolean paysFee =true ;    //actor.role() == Role.CLIENT; uncoment for members to get free seats
         Participation participation = participationRepository.save(new Participation(activity, actor.userId(), paysFee));
         return ParticipationResponse.from(participation);
     }

@@ -16,9 +16,12 @@ public class WebConfig implements WebMvcConfigurer {
 
 	private final StorageProperties storageProperties;
 
-	/** Serves stored files at {@code app.storage.public-path}. */
+	/** Serves stored files at {@code app.storage.public-path}. With S3 storage, StoredFileController does instead. */
 	@Override
 	public void addResourceHandlers(ResourceHandlerRegistry registry) {
+		if (!"local".equals(storageProperties.type())) {
+			return;
+		}
 		String location = Path.of(storageProperties.location()).toAbsolutePath().normalize().toUri().toString();
 		if (!location.endsWith("/")) {
 			location += "/";

@@ -2,24 +2,22 @@ package hackerschool.website.shared.storage;
 
 import hackerschool.website.shared.exception.BadRequestException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Set;
 import java.util.UUID;
 
 /**
- * Stores files on the local filesystem under {@code app.storage.location}.
+ * Stores files on the local filesystem under {@code app.storage.location}. The default; fine for one server.
  */
 @Slf4j
 @Service
+@ConditionalOnProperty(name = "app.storage.type", havingValue = "local", matchIfMissing = true)
 public class LocalStorageService implements StorageService {
-
-	// No GIFs: still images only
-	private static final Set<String> IMAGE_TYPES = Set.of("image/jpeg", "image/png", "image/webp");
 
 	private final Path root;
 	private final String publicPath;
@@ -33,21 +31,8 @@ public class LocalStorageService implements StorageService {
 
 	@Override
 	public String store(MultipartFile file, String folder) {
-		if (file == null || file.isEmpty()) {
-			throw new BadRequestException("File is empty");
-		}
-		String contentType = file.getContentType();
-		if (contentType == null || !IMAGE_TYPES.contains(contentType)) {
-			throw new BadRequestException("Unsupported file type: " + contentType);
-		}
-
 		// Never the original bytes: resized, upright and without metadata (see ImageProcessor)
-		ImageProcessor.Result image;
-		try {
-			image = imageProcessor.process(file.getBytes(), contentType);
-		} catch (IOException e) {
-			throw new StorageException("Could not read upload", e);
-		}
+		ImageProcessor.Result image = imageProcessor.prepare(file);
 
 		String key = folder + "/" + UUID.randomUUID() + image.extension();
 		Path target = resolve(key);

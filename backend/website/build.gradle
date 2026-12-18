@@ -27,6 +27,12 @@ dependencies {
 	implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.2'
 	implementation 'org.flywaydb:flyway-database-postgresql'
+	// Uploaded images in an S3-compatible server (RustFS) when app.storage.type=s3
+	implementation platform('software.amazon.awssdk:bom:2.46.7')
+	implementation('software.amazon.awssdk:s3') {
+		// Only the blocking client is used; the async one would pull in Netty
+		exclude group: 'software.amazon.awssdk', module: 'netty-nio-client'
+	}
 	// Uploaded images: resize, apply EXIF rotation, re-encode (drops metadata such as GPS)
 	implementation 'net.coobird:thumbnailator:0.4.21'
 	// Readers Java lacks: WebP, and JPEGs the JDK can't decode (CMYK and similar)
