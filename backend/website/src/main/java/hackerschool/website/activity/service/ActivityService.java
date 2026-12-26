@@ -14,7 +14,6 @@ import hackerschool.website.shared.exception.BadRequestException;
 import hackerschool.website.shared.exception.ConflictException;
 import hackerschool.website.shared.exception.NotFoundException;
 import hackerschool.website.shared.security.Actor;
-import hackerschool.website.user.domain.Role;
 import hackerschool.website.user.event.UserDeletedEvent;
 import org.springframework.context.event.EventListener;
 import hackerschool.website.shared.storage.StorageService;
@@ -26,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -43,6 +43,7 @@ public class ActivityService {
     @Transactional
     public ActivityResponse createActivity(ActivityRequest request, Actor admin) {
         validateDates(request);
+        validateDateIsOnlyOneDay(request);
         Activity activity = activityRepository.save(new Activity(request.name(), request.description(), request.location(), request.startingTime(), request.endingTime(), request.applicationDeadline(), request.capacity(), request.priceCents(), admin.userId())
         );
         return ActivityResponse.from(activity, activity.getCapacity().longValue(), storageService.urlFor(activity.getPhotoPath()));
@@ -51,6 +52,7 @@ public class ActivityService {
     @Transactional
     public ActivityResponse updateActivity(Long id, ActivityRequest request) {
         validateDates(request);
+        validateDateIsOnlyOneDay(request);
         Activity activity = findActivity(id);
         activity.setName(request.name());
         activity.setDescription(request.description());
@@ -187,7 +189,7 @@ public class ActivityService {
         if (countFreeSeats(activity) <= 0) {
             throw new ConflictException("Activity is full");
         }
-        boolean paysFee =true ;    //actor.role() == Role.CLIENT; uncoment for members to get free seats
+        boolean paysFee = true;    //actor.role() == Role.CLIENT; uncoment for members to get free seats
         Participation participation = participationRepository.save(new Participation(activity, actor.userId(), paysFee));
         return ParticipationResponse.from(participation);
     }
@@ -256,6 +258,12 @@ public class ActivityService {
         }
         if (request.applicationDeadline().isAfter(request.startingTime())) {
             throw new BadRequestException("Application deadline must be before starting time");
+        }
+    }
+
+    private void validateDateIsOnlyOneDay(ActivityRequest request) {
+        if (ChronoUnit.DAYS.between(request.startingTime().toLocalDate(), request.endingTime().toLocalDate()) > 1) {
+            throw new BadRequestException("The activity must end on the day it starts or the day after");
         }
     }
 
