@@ -6,7 +6,7 @@ import EventCard, { dayKey, localeFor } from "../components/EventCard";
 import WorkshopCalendar from "../components/WorkshopCalendar";
 import { useLanguage } from "../i18n/context";
 
-const LIST = "grid gap-4 md:grid-cols-2 lg:grid-cols-3";
+const LIST = "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3";
 
 export default function Workshops() {
   const { t, lang } = useLanguage();
@@ -37,25 +37,29 @@ export default function Workshops() {
     : t.workshops.upcoming;
 
   return (
-    <main className="mx-auto max-w-[1200px] px-5 py-14">
-      <header className="mb-10 max-w-2xl">
-        <h1 className="text-4xl sm:text-5xl">{t.nav.workshops}</h1>
-        <p className="mt-4 text-lg text-fg-muted">{t.workshops.intro}</p>
-      </header>
+    <main className="mx-auto max-w-[1200px] px-5 pb-14 pt-8 lg:pt-0">
+      {/* Desktop: title and calendar fill the screen under the navbar (6rem and its border); the list starts below.
+          A minimum, so a day with many workshops can still make it taller. Capped for very tall screens. */}
+      <div className="lg:flex lg:min-h-[min(calc(100svh-6rem-1px),64rem)] lg:flex-col lg:py-6">
+        <header className="mb-6 max-w-2xl lg:flex lg:max-w-none lg:items-baseline lg:gap-6">
+          <h1 className="text-4xl sm:text-5xl">{t.nav.workshops}</h1>
+          <p className="mt-3 text-lg text-fg-muted lg:mt-0 lg:text-base">{t.workshops.intro}</p>
+        </header>
 
-      {error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-4 rounded-xs border border-line bg-surface p-6">
-          <p className="text-fg-muted">{t.events.error}</p>
-          <button type="button" onClick={reload} className="btn">
-            <RotateCw className="h-4 w-4" aria-hidden />
-            {t.common.retry}
-          </button>
-        </div>
-      ) : (
-        <WorkshopCalendar events={events ?? []} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
-      )}
+        {error ? (
+          <div role="alert" className="flex flex-wrap items-center gap-4 rounded-xs border border-line bg-surface p-6">
+            <p className="text-fg-muted">{t.events.error}</p>
+            <button type="button" onClick={reload} className="btn">
+              <RotateCw className="h-4 w-4" aria-hidden />
+              {t.common.retry}
+            </button>
+          </div>
+        ) : (
+          <WorkshopCalendar events={events ?? []} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
+        )}
+      </div>
 
-      <section ref={listRef} className="mt-10 scroll-mt-32" aria-labelledby="workshop-list-title" aria-busy={loading}>
+      <section ref={listRef} className="mt-10 scroll-mt-32 lg:mt-4" aria-labelledby="workshop-list-title" aria-busy={loading}>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 id="workshop-list-title" className="text-2xl first-letter:uppercase sm:text-3xl">
             {listTitle}

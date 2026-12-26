@@ -29,7 +29,7 @@ export default function UpcomingEvents() {
       </div>
 
       {loading && !data && (
-        <ul className="grid gap-4 md:grid-cols-3" aria-busy="true" aria-label={t.events.loading}>
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-3" aria-busy="true" aria-label={t.events.loading}>
           {Array.from({ length: MAX_EVENTS }, (_, i) => (
             <li key={i} className="h-32 animate-pulse rounded-xs bg-surface-2" />
           ))}
@@ -54,7 +54,7 @@ export default function UpcomingEvents() {
       )}
 
       {upcoming && upcoming.length > 0 && (
-        <ul className="grid gap-4 md:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {upcoming.map((event) => (
             <li key={event.id}>
               <EventCard event={event} compact />

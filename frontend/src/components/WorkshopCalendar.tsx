@@ -31,6 +31,7 @@ function eventsByDay(events: Activity[]) {
 /**
  * Month view. Days with workshops are buttons that filter the list below; empty days are plain text.
  * Weeks start on Monday. Desktop shows workshop names in the cells, phones show dots.
+ * On desktop it grows to fill a flex column parent, the weeks sharing the height equally.
  */
 export default function WorkshopCalendar({ events, selectedDay, onSelectDay }: Props) {
   const { t, lang } = useLanguage();
@@ -58,12 +59,12 @@ export default function WorkshopCalendar({ events, selectedDay, onSelectDay }: P
   const changeMonth = (delta: number) => setMonth(new Date(year, monthIndex + delta, 1));
 
   return (
-    <section className="rounded-xs border border-line bg-surface p-4 sm:p-6" aria-labelledby="calendar-title">
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <h2 id="calendar-title" className="text-2xl capitalize sm:text-3xl" aria-live="polite">
+    <section className="rounded-xs border border-line bg-surface p-4 sm:p-6 lg:flex lg:flex-1 lg:flex-col lg:p-5" aria-labelledby="calendar-title">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h2 id="calendar-title" className="text-xl capitalize min-[390px]:text-2xl sm:text-3xl" aria-live="polite">
           {monthTitle}
         </h2>
-        <div className="flex items-center gap-1">
+        <div className="ml-auto flex items-center gap-1">
           <button
             type="button"
             onClick={() => setMonth(new Date(today.getFullYear(), today.getMonth(), 1))}
@@ -80,10 +81,12 @@ export default function WorkshopCalendar({ events, selectedDay, onSelectDay }: P
         </div>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 sm:gap-1.5">
+      <div className="grid grid-cols-7 gap-1 sm:gap-1.5 lg:flex-1 lg:auto-rows-[1fr] lg:grid-rows-[auto]">
         {weekdays.map((name) => (
           <div key={name} className="pb-2 text-center text-[11px] font-bold uppercase tracking-[0.08em] text-fg-muted sm:text-xs" aria-hidden>
-            {name}
+            {/* Portuguese "short" names are whole words (segunda), too wide for a phone */}
+            <span className="sm:hidden">{name.slice(0, 3)}</span>
+            <span className="hidden sm:inline">{name}</span>
           </div>
         ))}
 
@@ -94,10 +97,10 @@ export default function WorkshopCalendar({ events, selectedDay, onSelectDay }: P
           const isToday = key === todayKey;
           const isSelected = key === selectedDay;
           const isPast = key < todayKey;
-          const base = "relative flex aspect-square flex-col rounded-xs border p-1 text-left sm:p-1.5 lg:aspect-auto lg:min-h-24";
+          const base = "relative flex aspect-square flex-col rounded-xs border p-1 text-left sm:p-1.5 lg:aspect-auto lg:min-h-12 lg:[@media(max-height:800px)]:flex-row lg:[@media(max-height:800px)]:gap-1.5";
           const number = (
             <span
-              className={`flex h-6 w-6 items-center justify-center rounded-full text-xs sm:text-sm ${
+              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs sm:text-sm ${
                 isToday ? "bg-accent font-bold text-black" : isPast ? "text-fg-muted/60" : "text-fg"
               }`}
             >
@@ -131,8 +134,8 @@ export default function WorkshopCalendar({ events, selectedDay, onSelectDay }: P
                   <span key={event.id} className="h-1.5 w-1.5 rounded-full bg-accent" />
                 ))}
               </span>
-              {/* Desktop: workshop names */}
-              <span className="mt-1 hidden w-full flex-col gap-1 lg:flex" aria-hidden>
+              {/* Desktop: workshop names, beside the number instead of under it on short screens */}
+              <span className="mt-1 hidden w-full min-w-0 flex-col gap-1 lg:flex lg:[@media(max-height:800px)]:mt-0" aria-hidden>
                 {dayEvents.slice(0, MAX_CHIPS).map((event) => (
                   <span key={event.id} className="truncate rounded-xs bg-accent/15 px-1.5 py-0.5 text-[11px] font-bold text-accent">
                     {event.name}

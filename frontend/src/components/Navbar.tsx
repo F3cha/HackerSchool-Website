@@ -44,10 +44,10 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-page">
-      <nav className="mx-auto flex h-24 max-w-[1200px] items-center justify-between px-5" aria-label={t.nav.main}>
-        <Link to="/" className="flex items-center gap-2.5 text-fg hover:text-fg" aria-label={t.nav.home}>
-          <img src="/logo.svg" alt="" className="h-12 w-auto" />
-          <span className="font-heading text-3xl tracking-tight">HackerSchool</span>
+      <nav className="mx-auto flex h-24 max-w-[1200px] items-center justify-between gap-3 px-5" aria-label={t.nav.main}>
+        <Link to="/" className="flex shrink-0 items-center gap-2 text-fg hover:text-fg sm:gap-2.5" aria-label={t.nav.home}>
+          <img src="/logo.svg" alt="" className="h-9 w-auto max-[319px]:hidden sm:h-12" />
+          <span className="font-heading text-xl tracking-tight max-[359px]:text-base sm:text-3xl">HackerSchool</span>
         </Link>
 
         {/* Full nav from xl: below that the links, language switch and log-in button don't fit on one line */}
@@ -69,18 +69,18 @@ export default function Navbar() {
           <AccountMenu />
         </div>
 
-        {/* Small screens: the language switch stays visible next to the menu button */}
-        <div className="flex items-center gap-3 xl:hidden">
+        {/* Small screens: the language switch stays visible next to the menu button, which is just the icon on phones */}
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3 xl:hidden">
           <LanguageSwitch className="text-base" />
           <button
-          type="button"
-          className="flex items-center gap-2 rounded-xs bg-white/5 px-4 py-2.5 text-base font-bold uppercase tracking-[0.05em] text-fg"
-          aria-expanded={mobileOpen}
-          aria-controls="mobile-menu"
-          onClick={() => setMobileOpen((open) => !open)}
-        >
-          {mobileOpen ? <X className="h-6 w-6" aria-hidden /> : <Menu className="h-6 w-6" aria-hidden />}
-          {t.nav.menu}
+            type="button"
+            className="flex items-center gap-2 rounded-xs bg-white/5 p-2.5 text-base font-bold uppercase tracking-[0.05em] text-fg sm:px-4"
+            aria-expanded={mobileOpen}
+            aria-controls="mobile-menu"
+            onClick={() => setMobileOpen((open) => !open)}
+          >
+            {mobileOpen ? <X className="h-6 w-6" aria-hidden /> : <Menu className="h-6 w-6" aria-hidden />}
+            <span className="sr-only sm:not-sr-only">{t.nav.menu}</span>
           </button>
         </div>
       </nav>
@@ -88,33 +88,17 @@ export default function Navbar() {
       {mobileOpen && (
         <div id="mobile-menu" className="border-t border-line bg-page xl:hidden">
           <ul className="mx-auto flex max-w-[1200px] flex-col px-5 py-2">
-            {NAV.map((entry) =>
-              isGroup(entry) ? (
-                <li key={entry.label} className="border-b border-dotted border-line-strong py-2">
-                  <p className="px-4 py-1 text-lg font-bold uppercase tracking-[0.05em] text-fg-muted">{t.nav[entry.label]}</p>
-                  <ul>
-                    {entry.items.map((item) => (
-                      <li key={item.to}>
-                        <NavLink
-                          to={item.to}
-                          className={({ isActive }) =>
-                            `block px-8 py-2 text-lg font-normal ${isActive ? "text-accent" : "text-fg hover:text-accent"}`
-                          }
-                        >
-                          {t.nav[item.label]}
-                        </NavLink>
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ) : (
-                <li key={entry.to} className="border-b border-dotted border-line-strong py-1 last:border-0">
+            {NAV.map((entry) => (
+              <li key={entry.label} className="border-b border-dotted border-line-strong py-1 last:border-0">
+                {isGroup(entry) ? (
+                  <MobileGroup group={entry} />
+                ) : (
                   <NavLink to={entry.to} className={({ isActive }) => `block ${topLevel(isActive)}`}>
                     {t.nav[entry.label]}
                   </NavLink>
-                </li>
-              ),
-            )}
+                )}
+              </li>
+            ))}
           </ul>
           <MobileAccount />
         </div>
@@ -251,6 +235,44 @@ function MobileAccount() {
         </Link>
       )}
     </div>
+  );
+}
+
+// Group in the mobile menu: looks like the other sections, and a tap shows or hides its pages underneath
+function MobileGroup({ group }: { group: NavGroup }) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const location = useLocation();
+  const { t } = useLanguage();
+  const active = group.items.some((item) => location.pathname.startsWith(item.to));
+
+  return (
+    <>
+      <button
+        type="button"
+        className={`flex w-full items-center justify-between ${topLevel(active || open)}`}
+        aria-expanded={open}
+        aria-controls={menuId}
+        onClick={() => setOpen((value) => !value)}
+      >
+        {t.nav[group.label]}
+        <ChevronDown className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+      </button>
+      <ul id={menuId} className={open ? "block pb-1" : "hidden"}>
+        {group.items.map((item) => (
+          <li key={item.to}>
+            <NavLink
+              to={item.to}
+              className={({ isActive }) =>
+                `block px-8 py-2 text-lg font-normal ${isActive ? "text-accent" : "text-fg hover:text-accent"}`
+              }
+            >
+              {t.nav[item.label]}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
