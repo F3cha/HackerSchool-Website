@@ -1,5 +1,5 @@
 import { CalendarX, RotateCw, X } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Activity } from "../api/types";
 import { useApi } from "../api/useApi";
 import EventCard, { dayKey, localeFor } from "../components/EventCard";
@@ -12,6 +12,15 @@ export default function Workshops() {
   const { t, lang } = useLanguage();
   const { data: events, error, loading, reload } = useApi<Activity[]>("/api/activities");
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const listRef = useRef<HTMLElement>(null);
+
+  // The list sits below the calendar, often off screen: bring it into view once it shows the picked day.
+  // Clearing the day doesn't scroll.
+  useEffect(() => {
+    if (!selectedDay) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    listRef.current?.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "start" });
+  }, [selectedDay]);
 
   // No day picked: everything that hasn't ended yet. Day picked: whatever touches that day, past or not.
   const now = Date.now();
@@ -46,7 +55,7 @@ export default function Workshops() {
         <WorkshopCalendar events={events ?? []} selectedDay={selectedDay} onSelectDay={setSelectedDay} />
       )}
 
-      <section className="mt-10" aria-labelledby="workshop-list-title" aria-busy={loading}>
+      <section ref={listRef} className="mt-10 scroll-mt-32" aria-labelledby="workshop-list-title" aria-busy={loading}>
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
           <h2 id="workshop-list-title" className="text-2xl first-letter:uppercase sm:text-3xl">
             {listTitle}
