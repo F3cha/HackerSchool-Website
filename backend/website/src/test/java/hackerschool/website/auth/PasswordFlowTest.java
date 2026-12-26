@@ -16,10 +16,12 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @Import(RecordingMailService.Config.class)
@@ -98,6 +100,49 @@ class PasswordFlowTest {
 		HttpResponse<String> login = login("marta@example.com", "marta-password");
 		assertEquals(200, login.statusCode(), login.body());
 		assertTrue(login.body().contains("\"role\":\"MEMBER\""), login.body());
+	}
+
+	@Test
+	void inviteWithInvalidPhoneOrIstIdIsRejected() throws Exception {
+		Admin admin = userRepository.save(new Admin("Ines", "ines@example.com", null, null, null, null));
+		externalUserRepository.save(new ExternalUser(admin, passwordEncoder.encode("admin-password")));
+		String adminToken = accessToken(login("ines@example.com", "admin-password").body());
+
+		for (String phone : List.of("12345678", "+1234567890123456", "91234567a", "912 345 678")) {
+			assertInviteRejected("\"phoneNumber\":\"" + phone + "\"", "Phone number", adminToken);
+		}
+		for (String istId : List.of("123", "1100000", "not-an-ist-id", "ist", "ist1", "ist01", "ist12345678", "ist11000a0")) {
+			assertInviteRejected("\"istId\":\"" + istId + "\"", "IST id", adminToken);
+		}
+		assertInviteRejected("\"phoneNumber\":\"123\",\"istId\":\"123\"", "must be", adminToken);
+
+		// Nothing was saved by the rejected requests, so the same email still works, and only that one sends an invite
+		HttpResponse<String> created = post("/api/admin/users/members?role=MEMBER",
+				"{\"name\":\"Tiago\",\"email\":\"tiago@example.com\",\"phoneNumber\":\"+351912345678\"}", adminToken);
+		assertEquals(201, created.statusCode(), created.body());
+		mail.await("tiago@example.com", "Welcome");
+		assertEquals(1, mail.sent.stream().filter(m -> m.to().equals("tiago@example.com")).count());
+	}
+
+	@Test
+	void inviteAcceptsShortestAndLongestIstId() throws Exception {
+		Admin admin = userRepository.save(new Admin("Sara", "sara@example.com", null, null, null, null));
+		externalUserRepository.save(new ExternalUser(admin, passwordEncoder.encode("admin-password")));
+		String adminToken = accessToken(login("sara@example.com", "admin-password").body());
+
+		for (String istId : List.of("ist10", "ist9999999")) {
+			HttpResponse<String> created = post("/api/admin/users/members?role=MEMBER",
+					"{\"name\":\"Nuno\",\"email\":\"" + istId + "@example.com\",\"istId\":\"" + istId + "\"}", adminToken);
+			assertEquals(201, created.statusCode(), created.body());
+		}
+	}
+
+	private void assertInviteRejected(String fields, String expectedMessage, String adminToken) throws Exception {
+		HttpResponse<String> response = post("/api/admin/users/members?role=MEMBER",
+				"{\"name\":\"Tiago\",\"email\":\"tiago@example.com\"," + fields + "}", adminToken);
+		assertEquals(400, response.statusCode(), fields + " -> " + response.body());
+		assertTrue(response.body().contains(expectedMessage), fields + " -> " + response.body());
+		assertFalse(userRepository.existsByEmail("tiago@example.com"), fields);
 	}
 
 	private HttpResponse<String> login(String email, String password) throws Exception {

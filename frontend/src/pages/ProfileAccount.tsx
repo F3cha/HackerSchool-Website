@@ -7,6 +7,7 @@ import { useAuth } from "../auth/context";
 import AdminDialog, { DANGER_BUTTON, SECONDARY_BUTTON } from "../components/admin/AdminDialog";
 import { FormError, PasswordField, TextField } from "../components/AuthForm";
 import { useLanguage } from "../i18n/context";
+import { isValidPhone } from "../validation";
 
 /** "Edit details" button and its dialog: name, phone and (members) bio. The email is the login, so it isn't here. */
 export function EditDetails({ user }: { user: User }) {
@@ -18,6 +19,8 @@ export function EditDetails({ user }: { user: User }) {
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phoneNumber ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
+  // Field errors appear on the first submit, then follow what is typed
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -25,14 +28,17 @@ export function EditDetails({ user }: { user: User }) {
     setName(user.name);
     setPhone(user.phoneNumber ?? "");
     setBio(user.bio ?? "");
+    setChecked(false);
     setError(null);
     setOpen(true);
   };
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
+    setChecked(true);
     setError(null);
+    if (!isValidPhone(phone)) return;
+    setBusy(true);
     try {
       updateUser(await apiRequest<User>("PUT", "/api/users/me", { name: name.trim(), phoneNumber: phone.trim() || null, bio: isMember ? bio : null }));
       setOpen(false);
@@ -54,7 +60,15 @@ export function EditDetails({ user }: { user: User }) {
           <form onSubmit={onSubmit} className="space-y-4">
             <FormError message={error} />
             <TextField label={t.auth.name} required maxLength={255} autoComplete="name" autoFocus value={name} onChange={(ev) => setName(ev.target.value)} />
-            <TextField label={t.profile.phone} type="tel" maxLength={20} autoComplete="tel" value={phone} onChange={(ev) => setPhone(ev.target.value)} />
+            <TextField
+              label={t.profile.phone}
+              type="tel"
+              maxLength={20}
+              autoComplete="tel"
+              error={checked && !isValidPhone(phone) ? t.auth.errors.phoneInvalid : null}
+              value={phone}
+              onChange={(ev) => setPhone(ev.target.value)}
+            />
             {isMember && (
               <div>
                 <label htmlFor="profile-bio" className="mb-1.5 block text-xs font-bold uppercase tracking-[0.05em] text-fg-muted">

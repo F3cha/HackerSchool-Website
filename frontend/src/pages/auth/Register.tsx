@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client";
 import { useAuth } from "../../auth/context";
 import { AuthCard, FormError, PASSWORD_MAX, PASSWORD_MIN, PasswordField, SubmitButton, TextField } from "../../components/AuthForm";
 import { useLanguage } from "../../i18n/context";
+import { isValidPhone } from "../../validation";
 import { useReturnTo } from "./Login";
 
 /** Public sign-up. Always creates a client account; members are created by an admin. */
@@ -16,6 +17,8 @@ export default function Register() {
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [password, setPassword] = useState("");
+  // Field errors appear on the first submit, then follow what is typed
+  const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,9 +26,11 @@ export default function Register() {
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    setChecked(true);
+    setError(null);
+    if (!isValidPhone(phoneNumber)) return;
     if (password.length < PASSWORD_MIN) return setError(t.auth.errors.passwordTooShort);
     setBusy(true);
-    setError(null);
     try {
       await register({ name: name.trim(), email: email.trim(), password, phoneNumber: phoneNumber.trim() || null });
       navigate(returnTo, { replace: true });
@@ -74,6 +79,7 @@ export default function Register() {
           type="tel"
           autoComplete="tel"
           maxLength={20}
+          error={checked && !isValidPhone(phoneNumber) ? t.auth.errors.phoneInvalid : null}
           value={phoneNumber}
           onChange={(event) => setPhoneNumber(event.target.value)}
         />

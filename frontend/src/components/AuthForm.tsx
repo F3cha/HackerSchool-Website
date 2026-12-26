@@ -23,14 +23,27 @@ const INPUT =
 
 type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string; optionalLabel?: string };
 
-export function TextField({ label, hint, optionalLabel, id, ...input }: FieldProps) {
+/** Text input; `error` marks it invalid and shows the message under it, in place of the hint. */
+export function TextField({ label, hint, error, optionalLabel, id, ...input }: FieldProps & { error?: string | null }) {
   const fallbackId = useId();
   const inputId = id ?? fallbackId;
   return (
     <div>
       <Label htmlFor={inputId} label={label} optionalLabel={optionalLabel} />
-      <input id={inputId} className={INPUT} aria-describedby={hint ? `${inputId}-hint` : undefined} {...input} />
-      {hint && <Hint id={`${inputId}-hint`}>{hint}</Hint>}
+      <input
+        id={inputId}
+        className={INPUT}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined}
+        {...input}
+      />
+      {error ? (
+        <p id={`${inputId}-error`} role="alert" className="mt-1.5 text-xs text-red-300">
+          {error}
+        </p>
+      ) : (
+        hint && <Hint id={`${inputId}-hint`}>{hint}</Hint>
+      )}
     </div>
   );
 }

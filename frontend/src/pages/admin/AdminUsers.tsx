@@ -7,6 +7,7 @@ import { useAuth } from "../../auth/context";
 import AdminDialog, { Badge, ConfirmDialog, LoadError, SECONDARY_BUTTON } from "../../components/admin/AdminDialog";
 import { FormError, TextField } from "../../components/AuthForm";
 import { useLanguage } from "../../i18n/context";
+import { isValidIstId, isValidPhone } from "../../validation";
 
 const FILTERS: (Role | "ALL")[] = ["ALL", "ADMIN", "MEMBER", "EXTERNALMEMBER", "CLIENT"];
 const MEMBER_ROLES = ["MEMBER", "EXTERNALMEMBER", "ADMIN"] as const;
@@ -229,14 +230,18 @@ function AddMemberForm({ onClose, onSaved }: { onClose: () => void; onSaved: () 
   const [email, setEmail] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [istId, setIstId] = useState("");
+  // Field errors appear on the first submit, then follow what is typed
+  const [checked, setChecked] = useState(false);
   const [role, setRole] = useState<(typeof MEMBER_ROLES)[number]>("MEMBER");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    setBusy(true);
+    setChecked(true);
     setError(null);
+    if (!isValidPhone(phoneNumber) || !isValidIstId(istId)) return;
+    setBusy(true);
     try {
       await apiPost(`/api/admin/users/members?role=${role}`, {
         name: name.trim(),
@@ -260,8 +265,24 @@ function AddMemberForm({ onClose, onSaved }: { onClose: () => void; onSaved: () 
         <TextField label={u.name} required maxLength={255} autoFocus value={name} onChange={(e) => setName(e.target.value)} />
         <TextField label={u.email} type="email" required maxLength={255} value={email} onChange={(e) => setEmail(e.target.value)} />
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label={u.istId} optionalLabel={u.optional} maxLength={32} placeholder="ist1xxxxx" value={istId} onChange={(e) => setIstId(e.target.value)} />
-          <TextField label={u.phone} optionalLabel={u.optional} type="tel" maxLength={20} value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} />
+          <TextField
+            label={u.istId}
+            optionalLabel={u.optional}
+            maxLength={32}
+            placeholder="ist1xxxxx"
+            error={checked && !isValidIstId(istId) ? u.istIdInvalid : null}
+            value={istId}
+            onChange={(e) => setIstId(e.target.value)}
+          />
+          <TextField
+            label={u.phone}
+            optionalLabel={u.optional}
+            type="tel"
+            maxLength={20}
+            error={checked && !isValidPhone(phoneNumber) ? t.auth.errors.phoneInvalid : null}
+            value={phoneNumber}
+            onChange={(e) => setPhoneNumber(e.target.value)}
+          />
         </div>
         <fieldset>
           <legend className="mb-1.5 block text-xs font-bold uppercase tracking-[0.05em] text-fg-muted">{u.role}</legend>

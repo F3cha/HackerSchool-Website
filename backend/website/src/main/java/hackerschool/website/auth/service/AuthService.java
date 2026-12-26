@@ -44,6 +44,7 @@ public class AuthService {
     // Public sign-up: creates a client with a password login and logs them in
     @Transactional
     public AuthResponse register(RegisterRequest request) {
+        //TODO add captcha verification here
         UserResponse user = userService.createClient(new CreateClientRequest(request.name(), request.email(), request.phoneNumber()));
         externalUserRepository.save(new ExternalUser(userRepository.getReferenceById(user.id()), passwordEncoder.encode(request.password())));
         return issueToken(user);
@@ -118,4 +119,5 @@ public class AuthService {
         String token = jwtTokenProvider.generateToken(user.id(), user.email(), user.role());
         return AuthResponse.bearer(token, jwtTokenProvider.expiresInSeconds(), user);
     }
+
 }

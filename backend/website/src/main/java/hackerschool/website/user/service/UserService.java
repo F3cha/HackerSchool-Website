@@ -32,6 +32,8 @@ public class UserService {
 
     @Transactional
     public UserResponse createClient(CreateClientRequest request) {
+        validatePhoneNumber(request.phoneNumber());
+        validateEmail(request.email());
         String email = normalizeEmail(request.email());
         ensureEmailFree(email);
         Client client = userRepository.save(new Client(request.name(), email, request.phoneNumber()));
@@ -41,14 +43,18 @@ public class UserService {
     // Creates a Member, ExternalMember or Admin; they share the same fields
     @Transactional
     public UserResponse createMember(CreateMemberRequest request, Role role) {
+        validatePhoneNumber(request.phoneNumber());
+        validateIstId(request.istId());
         String email = normalizeEmail(request.email());
         ensureEmailFree(email);
         if (request.istId() != null && userRepository.existsMemberByIstId(request.istId())) {
             throw new ConflictException("IST id is already in use");
         }
         Member member = switch (role) {
-            case MEMBER -> new Member(request.name(), email, request.phoneNumber(), request.istId(), request.bio(), null);
-            case EXTERNALMEMBER -> new ExternalMember(request.name(), email, request.phoneNumber(), request.istId(), request.bio(), null);
+            case MEMBER ->
+                    new Member(request.name(), email, request.phoneNumber(), request.istId(), request.bio(), null);
+            case EXTERNALMEMBER ->
+                    new ExternalMember(request.name(), email, request.phoneNumber(), request.istId(), request.bio(), null);
             case ADMIN -> new Admin(request.name(), email, request.phoneNumber(), request.istId(), request.bio(), null);
             case CLIENT -> throw new BadRequestException("Use createClient for clients");
         };
@@ -93,6 +99,7 @@ public class UserService {
 
     @Transactional
     public UserResponse updateUser(Long id, UpdateUserRequest request) {
+        validatePhoneNumber(request.phoneNumber());
         User user = findUser(id);
         String email = normalizeEmail(request.email());
         if (!email.equals(user.getEmail())) {
@@ -105,6 +112,7 @@ public class UserService {
     // The user's own changes (Profile page): name, phone, and the bio for members
     @Transactional
     public UserResponse updateMyProfile(Long id, UpdateMyProfileRequest request) {
+        validatePhoneNumber(request.phoneNumber());
         User user = findUser(id);
         user.updateContactInfo(request.name().trim(), user.getEmail(), blankToNull(request.phoneNumber()));
         if (user instanceof Member member) {
@@ -195,5 +203,25 @@ public class UserService {
     private UserResponse toResponse(User user) {
         String photoUrl = user instanceof Member member ? storageService.urlFor(member.getPhotoPath()) : null;
         return UserResponse.from(user, photoUrl);
+    }
+
+    // ist10 up to ist9999999
+    private void validateIstId(String istId) {
+        if (istId != null && !istId.matches("ist[1-9]\\d{1,6}")) {
+            throw new BadRequestException("IST id must be \"ist\" followed by 2 to 7 digits, e.g. ist1100000");
+        }
+    }
+
+    private void validatePhoneNumber(String phoneNumber) {
+        if (phoneNumber != null && !phoneNumber.matches("\\+?\\d{9,15}")) {
+            throw new BadRequestException("Phone number must be between 9 and 15 digits, optionally starting with +");
+        }
+    }
+
+    private void validateEmail(String email) {
+        if (email == null || !email.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new BadRequestException("Invalid email format");
+        }
+
     }
 }

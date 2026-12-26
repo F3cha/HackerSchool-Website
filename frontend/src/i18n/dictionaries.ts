@@ -212,6 +212,7 @@ const en = {
       optional: "optional",
       sendInvite: "Add and send invite",
       emailTaken: "There's already an account with this email or IST id.",
+      istIdInvalid: 'Use "ist" followed by 2 to 7 digits, e.g. ist1100000.',
     },
   },
   auth: {
@@ -254,6 +255,7 @@ const en = {
         `Too many failed attempts. Try again in ${minutes === 1 ? "1 minute" : `${minutes} minutes`}.`,
       tooManyResets: "You've asked for too many links today. Try again later.",
       emailTaken: "There's already an account with this email.",
+      phoneInvalid: "Use 9 to 15 digits without spaces, e.g. 912345678 or +351912345678.",
       passwordTooShort: "The password needs at least 8 characters.",
       passwordTooLong: "The password can have at most 72 characters.",
       passwordsDiffer: "The passwords don't match.",
@@ -866,6 +868,7 @@ const pt: Dictionary = {
       optional: "opcional",
       sendInvite: "Adicionar e enviar convite",
       emailTaken: "Já existe uma conta com este email ou IST id.",
+      istIdInvalid: 'Usa "ist" seguido de 2 a 7 dígitos, ex.: ist1100000.',
     },
   },
   auth: {
@@ -907,6 +910,7 @@ const pt: Dictionary = {
       locked: (minutes) => `Demasiadas tentativas falhadas. Tenta outra vez daqui a ${minutes === 1 ? "1 minuto" : `${minutes} minutos`}.`,
       tooManyResets: "Pediste demasiados links hoje. Tenta mais tarde.",
       emailTaken: "Já existe uma conta com este email.",
+      phoneInvalid: "Usa 9 a 15 dígitos sem espaços, ex.: 912345678 ou +351912345678.",
       passwordTooShort: "A palavra-passe precisa de pelo menos 8 caracteres.",
       passwordTooLong: "A palavra-passe pode ter no máximo 72 caracteres.",
       passwordsDiffer: "As palavras-passe não coincidem.",
